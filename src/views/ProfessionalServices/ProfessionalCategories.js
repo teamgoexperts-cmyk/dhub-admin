@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
@@ -37,7 +37,7 @@ import axios from 'axios';
 
 // API Base URL for Professional Categories
 const API_BASE_URL = 'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-category';
-const IMAGE_BASE_URL = 'https://api.doorstephub.com';
+const IMAGE_BASE_URL = 'https://api.doorstephub.com/';
 
 // Breadcrumb configuration
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Professional Categories' }];
@@ -1115,7 +1115,7 @@ const ViewCategoryDialog = ({ open, onClose, categoryId, token }) => {
                 Slug
               </Typography>
               <Typography variant="body1" fontWeight={500} sx={{ fontFamily: 'monospace' }}>
-                {category.slug || '—'}
+                {category.slug || 'â€”'}
               </Typography>
             </Grid>
 
@@ -1491,7 +1491,7 @@ const ProfessionalCategories = () => {
         width: 180,
         renderCell: (params) => (
           <Typography variant="body2" noWrap title={params.row.slug || ''}>
-            {params.row.slug || '—'}
+            {params.row.slug || 'â€”'}
           </Typography>
         ),
       },
@@ -1713,5 +1713,11 @@ const ProfessionalCategories = () => {
 };
 
 export default ProfessionalCategories;
+
+
+
+
+
+
 
 

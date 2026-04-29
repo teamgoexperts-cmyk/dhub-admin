@@ -61,7 +61,6 @@ const AppBanners = () => {
     playstoreButtonImage: '',
     iosButtonImage: '',
     websiteMobileImage: '',
-    workerLogo: '',
   });
   const [loading, setLoading] = useState(false);
   const [files, setFiles] = useState({

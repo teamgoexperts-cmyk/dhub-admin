@@ -12,6 +12,7 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import { Button, IconButton } from '@mui/material';
 import { URLS } from '../../Url';
+import { getEncodedImageUrl } from 'src/utils/imageHelper';
 import axios from 'axios';
 import {
   TextField,
@@ -272,7 +273,11 @@ const Providers = () => {
         const res = await axios.delete(`${URLS.DeleteProvider}/${data._id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (res.status === 200) { toast.success(res.data.message); getData(); }
+        if (res.status === 200) {
+          toast.success(res.data.message);
+          setData((prev) => prev.filter((item) => item._id !== data._id));
+          setFilteredData((prev) => prev.filter((item) => item._id !== data._id));
+        }
       } catch (error) { toast.error(error.response?.data?.message || 'An error occurred'); }
       finally { setLoading(false); }
     }
@@ -291,7 +296,9 @@ const Providers = () => {
       }
       toast.success('Batch delete completed.');
       setSelectionModel([]);
-      getData();
+      const deletedIds = new Set(selectedProviders.map((p) => p._id));
+      setData((prev) => prev.filter((item) => !deletedIds.has(item._id)));
+      setFilteredData((prev) => prev.filter((item) => !deletedIds.has(item._id)));
     } catch (error) { toast.error('Bulk delete failed.'); }
     finally { setLoading(false); }
   };
@@ -325,7 +332,7 @@ const Providers = () => {
     setLoading(true);
     try {
       const res = await axios.post(URLS.GetProviderStatus, { type: '', childcategoryId: selectedCategoryId }, { headers: { Authorization: `Bearer ${token}` } });
-      setData(res.data.activeproviders || []);
+      setData((res.data.activeproviders || []).filter((item) => item.status !== 'blocked'));
     } catch (error) { console.error(error); }
     finally { setLoading(false); }
   };
@@ -333,7 +340,15 @@ const Providers = () => {
   useEffect(() => { getData(); }, [selectedCategoryId]);
   useEffect(() => {
     if (search === '') { setFilteredData(data); }
-    else { setFilteredData(data.filter((item) => `${item.firstName} ${item.lastName}`.toLowerCase().includes(search.toLowerCase()))); }
+    else {
+      const q = search.toLowerCase();
+      setFilteredData(data.filter((item) => {
+        const name = `${item.firstName || ''} ${item.lastName || ''}`.toLowerCase();
+        const businessName = `${item.business_name || ''}`.toLowerCase();
+        const phone = `${item.phone || ''}`.toLowerCase();
+        return name.includes(q) || businessName.includes(q) || phone.includes(q);
+      }));
+    }
   }, [data, search]);
 
   const handleUpdatePopUp = (data) => {
@@ -372,8 +387,28 @@ const Providers = () => {
         minWidth: 200,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={2} height="100%">
-            <Avatar src={URLS.FileBase + params.row.image} sx={{ width: 40, height: 40 }} />
-            <Typography variant="body2">{`${params.row.firstName} ${params.row.lastName}`}</Typography>
+            <Avatar src={getEncodedImageUrl(params.row.image)} sx={{ width: 40, height: 40 }} />
+            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 600, lineHeight: 1.2 }}>
+                {`${params.row.firstName || ''} ${params.row.lastName || ''}`.trim() || 'N/A'}
+              </Typography>
+              {params.row.business_name && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: '0.7rem',
+                    lineHeight: 1.2,
+                    color: 'text.secondary',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    maxWidth: 220,
+                  }}
+                >
+                  {params.row.business_name}
+                </Typography>
+              )}
+            </Box>
           </Box>
         ),
       },
@@ -388,13 +423,13 @@ const Providers = () => {
         ),
       },
       {
-        field: 'email',
-        headerName: 'Email',
+        field: 'categoryName',
+        headerName: 'Category Name',
         flex: 1.2,
         minWidth: 180,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" height="100%">
-            <Typography variant="body2">{params.row.email}</Typography>
+            <Typography variant="body2">{params.row.categoryName || params.row.childcategoryName || 'N/A'}</Typography>
           </Box>
         ),
       },
@@ -489,7 +524,7 @@ const Providers = () => {
           <Box display="flex" justifyContent="space-between" alignItems="center" p={2} flexWrap="wrap" gap={2}>
             <Typography variant="h6">Service Provider List</Typography>
             <Box display="flex" gap={2} alignItems="center">
-              <TextField size="small" placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} />
+              <TextField size="small" placeholder="Search by name, business name or mobile" value={search} onChange={(e) => setSearch(e.target.value)} />
               {(rolesAndPermission.all_providers_edit || rolesAndPermission.accessAll) && (
                 <Button variant="outlined" disabled={selectionModel.length === 0} onClick={handleBulkStatusUpdate} startIcon={<IconAnalyze size={18} />}>
                   Status ({selectionModel.length})

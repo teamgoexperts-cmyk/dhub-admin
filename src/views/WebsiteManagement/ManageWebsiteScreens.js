@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
     Box,
     Typography,
@@ -23,7 +23,7 @@ const BCrumb = [
     { title: 'Manage Website Screens' },
 ];
 
-const BASE_URL = 'https://api.doorstephub.com';
+const BASE_URL = 'https://api.doorstephub.com/';
 const API_URL = `${BASE_URL}/v1/dhubApi/admin/manage-website-screens`;
 
 const getToken = () => {
@@ -141,4 +141,10 @@ const ManageWebsiteScreens = () => {
 };
 
 export default ManageWebsiteScreens;
+
+
+
+
+
+
 

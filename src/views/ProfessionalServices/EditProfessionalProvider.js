@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
@@ -375,7 +375,7 @@ const EditProfessionalProvider = () => {
           professionalServiceCategoryId: categoryIds,
           professionalServiceSubcategoryId: subcategoryIds,
           serviceId: data.serviceId?._id || data.serviceId || '',
-          amenities: amenityIds, // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Add this
+          amenities: amenityIds, // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Add this
           otherAmenities: data.otherAmenities || '',
           serviceName: data.serviceId?.name || '',
           countryId: data.countryId?._id || data.countryId || '',
@@ -562,7 +562,7 @@ const EditProfessionalProvider = () => {
             index === self.findIndex((a) => a._id === amenity._id)
         );
 
-        // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Always add "Other" option at the end
+        // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Always add "Other" option at the end
         const amenitiesWithOther = [
           ...uniqueAmenities,
           { _id: 'other', title: 'Other' }
@@ -571,7 +571,7 @@ const EditProfessionalProvider = () => {
         setAmenities(amenitiesWithOther);
       } catch (error) {
         console.error('Failed to fetch amenities:', error);
-        // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Even on error, show "Other" option
+        // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Even on error, show "Other" option
         setAmenities([{ _id: 'other', title: 'Other' }]);
       }
     };
@@ -593,7 +593,7 @@ const EditProfessionalProvider = () => {
       try {
         const allSubcategories = [];
 
-        // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Loop works for both single and multiple categories
+        // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Loop works for both single and multiple categories
         for (const categoryId of form.professionalServiceCategoryId) {
           const res = await axios.post(
             'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-subcategory/subcategories-for-dropdown',
@@ -749,7 +749,7 @@ const EditProfessionalProvider = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Add new handler for single category selection
+  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Add new handler for single category selection
   const handleCategoryChange = (e) => {
     const selectedCategoryId = e.target.value;
 
@@ -944,7 +944,7 @@ const EditProfessionalProvider = () => {
       return;
     }
 
-    // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Validate: If "other" is selected, otherAmenities must be filled
+    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Validate: If "other" is selected, otherAmenities must be filled
     if (form.amenities.includes('other') && !form.otherAmenities.trim()) {
       toast.error('Please specify custom amenities when "Other" is selected.');
       setLoading(false);
@@ -991,7 +991,7 @@ const EditProfessionalProvider = () => {
         return;
       }
 
-      // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Handle amenities - filter out "other" and only send actual amenity IDs
+      // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Handle amenities - filter out "other" and only send actual amenity IDs
       if (key === 'amenities') {
         const actualAmenities = Array.isArray(value)
           ? value.filter(id => id !== 'other')
@@ -1003,7 +1003,7 @@ const EditProfessionalProvider = () => {
         return;
       }
 
-      // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Append otherAmenities only if "other" is selected
+      // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Append otherAmenities only if "other" is selected
       if (key === 'otherAmenities') {
         if (form.amenities.includes('other') && value.trim()) {
           formData.append(key, value.trim());
@@ -1268,8 +1268,8 @@ const EditProfessionalProvider = () => {
                   <CustomSelect
                     id="professionalServiceCategoryId"
                     name="professionalServiceCategoryId"
-                    value={form.professionalServiceCategoryId[0] || ''} // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Get first value from array
-                    onChange={handleCategoryChange} // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Use new handler
+                    value={form.professionalServiceCategoryId[0] || ''} // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Get first value from array
+                    onChange={handleCategoryChange} // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Use new handler
                     fullWidth
                     required
                   >
@@ -1283,7 +1283,7 @@ const EditProfessionalProvider = () => {
                     ))}
                   </CustomSelect>
 
-                  {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Optional: Show selected category name */}
+                  {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Optional: Show selected category name */}
                   {form.professionalServiceCategoryId.length > 0 && (
                     <FormHelperText sx={{ color: 'primary.main' }}>
                       Selected: {categories.find(cat => cat._id === form.professionalServiceCategoryId[0])?.name}
@@ -1337,7 +1337,7 @@ const EditProfessionalProvider = () => {
                       const value = e.target.value;
                       setForm((prev) => ({ ...prev, amenities: value }));
 
-                      // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Clear otherAmenities if "other" is deselected
+                      // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Clear otherAmenities if "other" is deselected
                       if (!value.includes('other')) {
                         setForm((prev) => ({ ...prev, otherAmenities: '' }));
                       }
@@ -1397,7 +1397,7 @@ const EditProfessionalProvider = () => {
                   )}
                 </Grid>
 
-                {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Other Amenities Text Field - Shows only when "Other" is selected */}
+                {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Other Amenities Text Field - Shows only when "Other" is selected */}
                 {form.amenities.includes('other') && (
                   <Grid item xs={12} sm={4} md={3}>
                     <CustomFormLabel htmlFor="otherAmenities" required>
@@ -2286,4 +2286,10 @@ const EditProfessionalProvider = () => {
 };
 
 export default EditProfessionalProvider;
+
+
+
+
+
+
 

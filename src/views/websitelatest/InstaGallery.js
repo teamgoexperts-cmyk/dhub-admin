@@ -264,7 +264,7 @@ const InstaGallery = () => {
     setLoading(true);
     try {
 
-      console.log("sfdgvdbc",URLS.InstaGallery);
+      console.log("sfdgvdbc", URLS.InstaGallery);
       const res = await axios.get(URLS.InstaGallery);
       console.log('Instagram Gallery API response:', res.data);
       setData(res.data.data || []);

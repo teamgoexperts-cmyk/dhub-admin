@@ -570,12 +570,5 @@ export default function components(theme) {
         },
       },
     },
-    MuiOutlinedInput: {
-      styleOverrides: {
-        root: {
-          backgroundColor: theme.palette.background.paper,
-        },
-      },
-    },
   };
 }

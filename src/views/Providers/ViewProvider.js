@@ -1,4 +1,4 @@
-
+﻿
 import React, { useState, useEffect, useCallback } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
@@ -145,7 +145,7 @@ const InfoItem = ({ icon: Icon, label, value, color = 'text.primary' }) => {
 
 
 
-// â­ ADD THIS COMPONENT BEFORE ViewProvider (after InfoItem)
+// Ã¢Â­Â ADD THIS COMPONENT BEFORE ViewProvider (after InfoItem)
 const RejectDialog = ({ open, onClose, onConfirm, title }) => {
   const [reason, setReason] = useState('');
   const theme = useTheme();
@@ -261,7 +261,7 @@ const ViewProvider = () => {
     if (isPdfFile(fileUrl)) {
       return (
         <DocumentCard
-          onClick={() => handleImageOpen(`${URLS.FileBase}${fileUrl}`)}
+          onClick={() => handleImageOpen(`https://api.doorstephub.com/${fileUrl}`)}
           sx={highlight ? { border: `2px solid ${theme.palette.primary.main}`, boxShadow: theme.shadows[10] } : {}}
         >
           <Box
@@ -285,11 +285,11 @@ const ViewProvider = () => {
     } else {
       return (
         <DocumentCard
-          onClick={() => handleImageOpen(`${URLS.FileBase}${fileUrl}`)}
+          onClick={() => handleImageOpen(`https://api.doorstephub.com/${fileUrl}`)}
           sx={highlight ? { border: `2px solid ${theme.palette.primary.main}`, boxShadow: theme.shadows[10] } : {}}
         >
           <img
-            src={`${URLS.FileBase}${fileUrl}`}
+            src={`https://api.doorstephub.com/${fileUrl}`}
             alt={altText}
             style={{ width: '100%', height: 100, objectFit: 'cover' }}
           />
@@ -305,14 +305,14 @@ const ViewProvider = () => {
 
 
 
-  // â­ REPLACE handleReject (remove id param, add reason param)
+  // Ã¢Â­Â REPLACE handleReject (remove id param, add reason param)
   const handleProviderReject = async (reason) => {
     try {
       const token = getToken();
       const providerId = localStorage.getItem("providerId");
-      await axios.put(`${URLS.UpdateProviderStatus}/${providerId}`, {
+      await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, {
         status: "rejected",
-        rejectionReason: reason  // â­ CORRECT FIELD NAME
+        rejectionReason: reason  // Ã¢Â­Â CORRECT FIELD NAME
       }, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -335,7 +335,7 @@ const ViewProvider = () => {
       const providerId = localStorage.getItem('providerId');
 
       await axios.put(
-        `${URLS.UpdateProviderStatus}/${providerId}`,
+        `${URLS.UpdateProviderStatus}${providerId}`,
         { isFeatured: checked ? 'active' : 'inactive' },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -352,12 +352,12 @@ const ViewProvider = () => {
     }
   };
 
-  // â­ REPLACE handlekycReject
+  // Ã¢Â­Â REPLACE handlekycReject
   const handleKycReject = async (reason) => {
     try {
       const token = getToken();
       const providerId = localStorage.getItem("providerId");
-      await axios.put(`${URLS.UpdateProviderStatus}/${providerId}`, {
+      await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, {
         kyc_status: "rejected",
         kycRejectionReason: reason
       }, {
@@ -371,14 +371,14 @@ const ViewProvider = () => {
     }
   };
 
-  // â­ REPLACE handleBankdetailsReject  
+  // Ã¢Â­Â REPLACE handleBankdetailsReject  
   const handleBankdetailsReject = async (reason) => {
     try {
       const token = getToken();
       const providerId = localStorage.getItem("providerId");
-      await axios.put(`${URLS.UpdateProviderStatus}/${providerId}`, {
+      await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, {
         bankDetailsStatus: "rejected",
-        bankRejectionReason: reason  // â­ CORRECT FIELD NAME
+        bankRejectionReason: reason  // Ã¢Â­Â CORRECT FIELD NAME
       }, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -400,7 +400,7 @@ const ViewProvider = () => {
       // const id =localStorage.getItem("gvnh",providerId)
 
 
-      await axios.put(`${URLS.UpdateProviderStatus}/${providerId}`, { bankDetailsStatus: "approved" }, {
+      await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, { bankDetailsStatus: "approved" }, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -420,7 +420,7 @@ const ViewProvider = () => {
     try {
       const token = getToken();
       const providerId = localStorage.getItem("providerId");
-      await axios.put(`${URLS.UpdateProviderStatus}/${providerId}`, { kyc_status: "approved" }, {
+      await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, { kyc_status: "approved" }, {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success("Provider KYC Status Approved");
@@ -434,7 +434,7 @@ const ViewProvider = () => {
     try {
       const token = getToken();
       const providerId = localStorage.getItem("providerId");
-      await axios.put(`${URLS.UpdateProviderStatus}/${providerId}`, { status: "active" }, {
+      await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, { status: "active" }, {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success("Provider Approved");
@@ -448,7 +448,7 @@ const ViewProvider = () => {
     try {
       const token = getToken();
       const providerId = localStorage.getItem("providerId");
-      await axios.put(`${URLS.UpdateProviderStatus}/${providerId}`, { status: "blocked" }, {
+      await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, { status: "blocked" }, {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.error("Provider Blocked");
@@ -458,7 +458,7 @@ const ViewProvider = () => {
     }
   };
 
-  // â­ NEW: Get Document Type Display Name
+  // Ã¢Â­Â NEW: Get Document Type Display Name
   const getDocumentTypeLabel = (docType) => {
     if (docType === 'pan_card') return 'PAN Card';
     if (docType === 'driving_license') return 'Driving License';
@@ -499,8 +499,8 @@ const ViewProvider = () => {
             <Grid container spacing={3}>
               <Grid item xs={12} md={5}>
                 <Box sx={{ position: 'relative', borderRadius: '16px', overflow: 'hidden', height: 200, border: `3px solid ${theme.palette.primary.main}20` }}>
-                  {provider.image ? (
-                    <Box component="img" src={`${URLS.FileBase}${provider.image}`} alt={`${provider.firstName} ${provider.lastName}`} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  {(provider.image || provider.logo) ? (
+                    <Box component="img" src={`https://api.doorstephub.com/${provider.image || provider.logo}`} alt={`${provider.firstName} ${provider.lastName}`} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
                     <Box sx={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: theme.palette.grey[100] }}>
                       <IconPhoto size={48} color={theme.palette.grey[400]} />
@@ -650,8 +650,8 @@ const ViewProvider = () => {
                   <Typography variant="subtitle2" color="text.secondary" gutterBottom>Business Images</Typography>
                   <Box sx={{ display: 'flex', gap: 2, mt: 1, flexWrap: 'wrap' }}>
                     {business_images.map((image, index) => (
-                      <DocumentCard key={index} onClick={() => handleImageOpen(`${URLS.FileBase}${image}`)}>
-                        <img src={`${URLS.FileBase}${image}`} alt={`Business ${index + 1}`} style={{ width: '100%', height: 100, objectFit: 'cover' }} />
+                      <DocumentCard key={index} onClick={() => handleImageOpen(`https://api.doorstephub.com/${image}`)}>
+                        <img src={`https://api.doorstephub.com/${image}`} alt={`Business ${index + 1}`} style={{ width: '100%', height: 100, objectFit: 'cover' }} />
                       </DocumentCard>
                     ))}
                   </Box>
@@ -748,4 +748,10 @@ const ViewProvider = () => {
 };
 
 export default ViewProvider;
+
+
+
+
+
+
 

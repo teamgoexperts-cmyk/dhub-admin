@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import CustomCheckbox from '../../components/forms/theme-elements/CustomCheckbox';
@@ -39,7 +39,7 @@ import axios from 'axios';
 
 // API Base URL for Professional Sub Categories
 const API_BASE_URL = 'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-subcategory';
-const IMAGE_BASE_URL = 'https://api.doorstephub.com';
+const IMAGE_BASE_URL = 'https://api.doorstephub.com/';
 const CATEGORY_DROPDOWN = 'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-category/getall-categories-grouped-by-service';
 
 // Breadcrumb configuration
@@ -186,7 +186,7 @@ const AddProfessionalSubCategoryForm = ({ onClose, onSubmit, loading }) => {
     setForm((prev) => ({ ...prev, slug: generateSlug(e.target.value) }));
   };
 
-  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIXED CATEGORY CHANGE (important)
+  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIXED CATEGORY CHANGE (important)
   const handleCategoryChange = (e) => {
     const selectedId = e?.target?.value ?? e;
 
@@ -454,7 +454,7 @@ const EditProfessionalSubCategoryForm = ({
     name: initialData?.name || '',
     slug: initialData?.slug || generateSlug(initialData?.name || ''),
     categoryId: initialData?.categoryId || '',
-    serviceId: initialData?.serviceId || '', // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIX
+    serviceId: initialData?.serviceId || '', // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIX
     description: initialData?.description || '',
     status: initialData?.status || 'active',
     metaTitle: initialData?.metaTitle || '',
@@ -544,7 +544,7 @@ const EditProfessionalSubCategoryForm = ({
     fetchCategories();
   }, []);
 
-  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Sync serviceId on initial load (EDIT case)
+  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Sync serviceId on initial load (EDIT case)
   useEffect(() => {
     if (form.categoryId && categories.length > 0 && !form.serviceId) {
       const selected = categories.find(c => c._id === form.categoryId);
@@ -579,7 +579,7 @@ const EditProfessionalSubCategoryForm = ({
     setForm((prev) => ({ ...prev, slug: generateSlug(e.target.value) }));
   };
 
-  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIXED CATEGORY HANDLER
+  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIXED CATEGORY HANDLER
   const handleCategoryChange = (e) => {
     const selectedId = e?.target?.value ?? e;
     const selectedCategory = categories.find(cat => cat._id === selectedId);
@@ -647,7 +647,7 @@ const EditProfessionalSubCategoryForm = ({
       'slug',
       (form.slug && form.slug.trim()) || generateSlug(form.name.trim())
     );
-    formData.append('serviceId', form.serviceId); // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIX
+    formData.append('serviceId', form.serviceId); // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIX
     formData.append('categoryId', form.categoryId);
     formData.append('description', form.description.trim());
     formData.append('status', form.status);
@@ -712,7 +712,7 @@ const EditProfessionalSubCategoryForm = ({
                 value={form.categoryId}
                 name="categoryId"
                 required
-                onChange={handleCategoryChange} // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIX
+                onChange={handleCategoryChange} // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIX
                 fullWidth
                 variant="outlined"
                 disabled={loadingCategories}
@@ -1047,7 +1047,7 @@ const ViewSubCategoryDialog = ({ open, onClose, subcategoryId, token }) => {
                 Slug
               </Typography>
               <Typography variant="body1" fontWeight={500} sx={{ fontFamily: 'monospace' }}>
-                {subcategory.slug || '—'}
+                {subcategory.slug || 'â€”'}
               </Typography>
             </Grid>
 
@@ -1438,7 +1438,7 @@ const ProfessionalSubCategory = () => {
         width: 180,
         renderCell: (params) => (
           <Typography variant="body2" noWrap title={params.row.slug || ''}>
-            {params.row.slug || '—'}
+            {params.row.slug || 'â€”'}
           </Typography>
         ),
       },
@@ -1682,5 +1682,11 @@ const ProfessionalSubCategory = () => {
 };
 
 export default ProfessionalSubCategory;
+
+
+
+
+
+
 
 

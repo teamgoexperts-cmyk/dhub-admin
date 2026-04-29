@@ -1,100 +1,138 @@
 import {
-  ClassicEditor as Editor,
-} from '@ckeditor/ckeditor5-editor-classic/dist/index.js';
-import '@ckeditor/ckeditor5-theme-lark/dist/index.css';
-import { Essentials } from '@ckeditor/ckeditor5-essentials/dist/index.js';
-import {
+  AccessibilityHelp,
+  Autoformat,
+  AutoImage,
+  Autosave,
+  BlockQuote,
   Bold,
+  ClassicEditor as Editor,
+  Code,
+  Essentials,
+  FindAndReplace,
+  GeneralHtmlSupport,
+  Heading,
+  HorizontalLine,
+  HtmlComment,
+  HtmlEmbed,
+  ImageBlock,
+  ImageCaption,
+  ImageInline,
+  ImageInsert,
+  ImageInsertViaUrl,
+  ImageResize,
+  ImageStyle,
+  ImageToolbar,
+  ImageUpload,
+  Indent,
+  IndentBlock,
   Italic,
-  Underline,
+  Link,
+  LinkImage,
+  List,
+  ListProperties,
+  MediaEmbed,
+  Paragraph,
+  PasteFromOffice,
+  RemoveFormat,
+  SelectAll,
+  ShowBlocks,
+  SourceEditing,
+  SpecialCharacters,
+  SpecialCharactersArrows,
+  SpecialCharactersCurrency,
+  SpecialCharactersEssentials,
+  SpecialCharactersLatin,
+  SpecialCharactersMathematical,
+  SpecialCharactersText,
   Strikethrough,
   Subscript,
   Superscript,
-} from '@ckeditor/ckeditor5-basic-styles/dist/index.js';
-import {
-  FontFamily,
-  FontSize,
-  FontColor,
-  FontBackgroundColor,
-} from '@ckeditor/ckeditor5-font/dist/index.js';
-import { Alignment } from '@ckeditor/ckeditor5-alignment/dist/index.js';
-import { Heading } from '@ckeditor/ckeditor5-heading/dist/index.js';
-import { List, TodoList } from '@ckeditor/ckeditor5-list/dist/index.js';
-import { Indent, IndentBlock } from '@ckeditor/ckeditor5-indent/dist/index.js';
-import { Link, LinkImage } from '@ckeditor/ckeditor5-link/dist/index.js';
-import { BlockQuote } from '@ckeditor/ckeditor5-block-quote/dist/index.js';
-import {
-  Image,
-  ImageUpload,
-  ImageCaption,
-  ImageStyle,
-  ImageToolbar,
-  ImageResize,
-  ImageTextAlternative,
-} from '@ckeditor/ckeditor5-image/dist/index.js';
-import {
   Table,
-  TableToolbar,
-  TableProperties,
+  TableCaption,
   TableCellProperties,
-} from '@ckeditor/ckeditor5-table/dist/index.js';
-import { MediaEmbed } from '@ckeditor/ckeditor5-media-embed/dist/index.js';
-import { CodeBlock } from '@ckeditor/ckeditor5-code-block/dist/index.js';
-import { HtmlEmbed } from '@ckeditor/ckeditor5-html-embed/dist/index.js';
-import { SpecialCharacters } from '@ckeditor/ckeditor5-special-characters/dist/index.js';
-import { Undo } from '@ckeditor/ckeditor5-undo/dist/index.js';
-import { SourceEditing } from '@ckeditor/ckeditor5-source-editing/dist/index.js';
-import { HorizontalLine } from '@ckeditor/ckeditor5-horizontal-line/dist/index.js';
-import { PageBreak } from '@ckeditor/ckeditor5-page-break/dist/index.js';
-import { FindAndReplace } from '@ckeditor/ckeditor5-find-and-replace/dist/index.js';
+  TableColumnResize,
+  TableProperties,
+  TableToolbar,
+  TextTransformation,
+  Underline,
+  Undo
+} from 'ckeditor5';
+
+import 'ckeditor5/ckeditor5.css';
+import './CustomCKEditor.css';
 
 export default class CustomCKEditor extends Editor {
   static builtinPlugins = [
-    Essentials,
-    Heading,
+    AccessibilityHelp,
+    Autoformat,
+    AutoImage,
+    Autosave,
+    BlockQuote,
     Bold,
+    Code,
+    Essentials,
+    FindAndReplace,
+    GeneralHtmlSupport,
+    Heading,
+    HorizontalLine,
+    HtmlComment,
+    HtmlEmbed,
+    ImageBlock,
+    ImageCaption,
+    ImageInline,
+    ImageInsert,
+    ImageInsertViaUrl,
+    ImageResize,
+    ImageStyle,
+    ImageToolbar,
+    ImageUpload,
+    Indent,
+    IndentBlock,
     Italic,
-    Underline,
+    Link,
+    LinkImage,
+    List,
+    ListProperties,
+    MediaEmbed,
+    Paragraph,
+    PasteFromOffice,
+    RemoveFormat,
+    SelectAll,
+    ShowBlocks,
+    SourceEditing,
+    SpecialCharacters,
+    SpecialCharactersArrows,
+    SpecialCharactersCurrency,
+    SpecialCharactersEssentials,
+    SpecialCharactersLatin,
+    SpecialCharactersMathematical,
+    SpecialCharactersText,
     Strikethrough,
     Subscript,
     Superscript,
-    FontFamily,
-    FontSize,
-    FontColor,
-    FontBackgroundColor,
-    Alignment,
-    List,
-    TodoList,
-    Indent,
-    IndentBlock,
-    Link,
-    LinkImage,
-    BlockQuote,
-    Image,
-    ImageUpload,
-    ImageCaption,
-    ImageStyle,
-    ImageToolbar,
-    ImageResize,
-    ImageTextAlternative,
     Table,
-    TableToolbar,
-    TableProperties,
+    TableCaption,
     TableCellProperties,
-    MediaEmbed,
-    CodeBlock,
-    HtmlEmbed,
-    SpecialCharacters,
-    Undo,
-    SourceEditing,
-    HorizontalLine,
-    PageBreak,
-    FindAndReplace,
+    TableColumnResize,
+    TableProperties,
+    TableToolbar,
+    TextTransformation,
+    Underline,
+    Undo
   ];
 
   static defaultConfig = {
+    licenseKey: 'GPL',
     toolbar: {
       items: [
+        'undo',
+        'redo',
+        '|',
+        'showBlocks',
+        'findAndReplace',
+        'selectAll',
+        'sourceEditing',
+        '|',
         'heading',
         '|',
         'bold',
@@ -103,70 +141,47 @@ export default class CustomCKEditor extends Editor {
         'strikethrough',
         'subscript',
         'superscript',
+        'code',
+        'removeFormat',
         '|',
-        'fontColor',
-        'fontBackgroundColor',
-        'fontFamily',
-        'fontSize',
+        'horizontalLine',
+        'blockQuote',
+        'specialCharacters',
+        'link',
+        'insertImage',
+        'mediaEmbed',
+        'insertTable',
+        'htmlEmbed',
         '|',
-        'alignment',
-        '|',
-        'numberedList',
         'bulletedList',
-        'todoList',
-        '|',
+        'numberedList',
         'outdent',
         'indent',
         '|',
-        'link',
-        'blockQuote',
-        'imageUpload',
-        'insertTable',
-        'mediaEmbed',
-        '|',
-        'codeBlock',
-        'htmlEmbed',
-        '|',
-        'horizontalLine',
-        'pageBreak',
-        '|',
-        'specialCharacters',
-        'findAndReplace',
-        '|',
-        'undo',
-        'redo',
-        '|',
-        'sourceEditing',
+        'accessibilityHelp'
       ],
-      shouldNotGroupWhenFull: true,
+      shouldNotGroupWhenFull: false
+    },
+    heading: {
+      options: [
+        { model: 'paragraph', title: 'Paragraph', class: 'ck-heading_paragraph' },
+        { model: 'heading1', view: 'h1', title: 'Heading 1', class: 'ck-heading_heading1' },
+        { model: 'heading2', view: 'h2', title: 'Heading 2', class: 'ck-heading_heading2' },
+        { model: 'heading3', view: 'h3', title: 'Heading 3', class: 'ck-heading_heading3' },
+        { model: 'heading4', view: 'h4', title: 'Heading 4', class: 'ck-heading_heading4' }
+      ]
     },
     image: {
       toolbar: [
         'imageTextAlternative',
+        '|',
         'toggleImageCaption',
         'imageStyle:inline',
         'imageStyle:block',
         'imageStyle:side',
-        'linkImage',
-      ],
-      styles: ['full', 'side', 'alignLeft', 'alignRight'],
-      resizeOptions: [
-        {
-          name: 'resizeImage:original',
-          label: 'Original',
-          value: null,
-        },
-        {
-          name: 'resizeImage:50',
-          label: '50%',
-          value: '50',
-        },
-        {
-          name: 'resizeImage:75',
-          label: '75%',
-          value: '75',
-        },
-      ],
+        '|',
+        'resizeImage'
+      ]
     },
     table: {
       contentToolbar: [
@@ -174,14 +189,45 @@ export default class CustomCKEditor extends Editor {
         'tableRow',
         'mergeTableCells',
         'tableProperties',
-        'tableCellProperties',
-      ],
+        'tableCellProperties'
+      ]
     },
-    htmlEmbed: {
-      showPreviews: true,
+    list: {
+      properties: {
+        styles: true,
+        startIndex: true,
+        reversed: true
+      }
     },
-    mediaEmbed: {
-      previewsInData: true,
+    link: {
+      addTargetToExternalLinks: true,
+      defaultProtocol: 'https://',
+      decorators: {
+        downloadable: {
+          mode: 'manual',
+          label: 'Downloadable',
+          attributes: {
+            download: 'file'
+          }
+        }
+      }
     },
+    htmlSupport: {
+      allow: [
+        {
+          name: /.*/,
+          attributes: true,
+          classes: true,
+          styles: true
+        }
+      ]
+    },
+    placeholder: 'Start writing here...',
+    autosave: {
+      save: async editor => {
+        const html = editor.getData();
+        console.log('Autosave payload:', html);
+      }
+    }
   };
 }

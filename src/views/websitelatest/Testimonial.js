@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import { Avatar, Box, Typography, Grid, Divider, Chip, Paper, CardContent, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
@@ -395,7 +395,7 @@ const Testimonials = () => {
   const [search, setSearch] = useState('');
   const [data, setData] = useState([]);
 
-  // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ DELETE CONFIRMATION DIALOG STATE
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ DELETE CONFIRMATION DIALOG STATE
   const [deleteDialog, setDeleteDialog] = useState({
     open: false,
     data: null,
@@ -468,7 +468,7 @@ const Testimonials = () => {
     }
   };
 
-  // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ OPEN DELETE DIALOG
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ OPEN DELETE DIALOG
   const handleDeleteClick = (data) => {
     setDeleteDialog({
       open: true,
@@ -476,7 +476,7 @@ const Testimonials = () => {
     });
   };
 
-  // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ CLOSE DELETE DIALOG
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ CLOSE DELETE DIALOG
   const handleDeleteDialogClose = () => {
     setDeleteDialog({
       open: false,
@@ -484,7 +484,7 @@ const Testimonials = () => {
     });
   };
 
-  // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ CONFIRM DELETE ACTION
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ CONFIRM DELETE ACTION
   const handleDeleteConfirm = async () => {
     if (!token) {
       toast.error('Authentication token missing. Please log in.');
@@ -592,7 +592,7 @@ const Testimonials = () => {
           </Typography>
         ),
       },
-      // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ REMOVED STATUS COLUMN
+      // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ REMOVED STATUS COLUMN
       {
         field: 'action',
         headerName: 'Actions',
@@ -653,7 +653,7 @@ const Testimonials = () => {
         />
       )}
 
-      {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ DELETE CONFIRMATION DIALOG */}
+      {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ DELETE CONFIRMATION DIALOG */}
       <Dialog
         open={deleteDialog.open}
         onClose={handleDeleteDialogClose}
@@ -768,5 +768,11 @@ const Testimonials = () => {
 };
 
 export default Testimonials;
+
+
+
+
+
+
 
 

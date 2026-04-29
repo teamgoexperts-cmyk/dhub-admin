@@ -36,6 +36,7 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import axios from 'axios';
 import { URLS } from '../../Url';
+import { getEncodedImageUrl } from 'src/utils/imageHelper';
 
 // Styled Components
 const CustomSelect = styled(Select)({
@@ -355,7 +356,7 @@ const PendingServiceProvider = () => {
           return (
             <Box display="flex" alignItems="center" gap={2} height="100%">
               <Avatar
-                src={`${URLS.FileBase}${params.row.image}`}
+                src={getEncodedImageUrl(params.row.image)}
                 alt={displayName}
                 sx={{
                   width: 40,

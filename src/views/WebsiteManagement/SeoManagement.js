@@ -47,12 +47,13 @@ const BCrumb = [
     { title: 'SEO Management' },
 ];
 
-const BASE_URL = 'https://api.doorstephub.com';
+import { URLS } from 'src/Url';
+
 const API_URLS = {
-    GET_SERVICES: `${BASE_URL}/v1/dhubApi/admin/service/getactiveservices`,
-    UPSERT_SEO: `${BASE_URL}/v1/dhubApi/web/seo/upsert-seo`,
-    GET_ALL_SEO: `${BASE_URL}/v1/dhubApi/web/seo/get-all-seo`,
-    GET_SUBCATEGORIES: `${BASE_URL}/v1/dhubApi/web/seo/get-subcategories`,
+    GET_SERVICES: `${URLS.Base}v1/dhubApi/admin/service/getactiveservices`,
+    UPSERT_SEO: `${URLS.Base}v1/dhubApi/web/seo/upsert-seo`,
+    GET_ALL_SEO: `${URLS.Base}v1/dhubApi/web/seo/get-all-seo`,
+    GET_SUBCATEGORIES: `${URLS.Base}v1/dhubApi/web/seo/get-subcategories`,
 };
 
 const getToken = () => {

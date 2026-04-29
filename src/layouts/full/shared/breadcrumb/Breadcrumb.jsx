@@ -3,11 +3,10 @@
 import React from 'react';
 import { Grid2 as Grid, Typography, Box, Breadcrumbs, Link } from '@mui/material';
 import { NavLink } from 'react-router';
-
-import breadcrumbImg from 'src/assets/images/breadcrumb/ChatBc.png';
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
 import { IconCircle } from '@tabler/icons-react';
+const breadcrumbImg = '/ChatBc.png';
 
 
 const Breadcrumb = ({ subtitle, items, title, children }) => (
@@ -79,11 +78,7 @@ const Breadcrumb = ({ subtitle, items, title, children }) => (
         {children ? (
           <Box sx={{ top: '0px', position: 'absolute' }}>{children}</Box>
         ) : (
-          <>
-            <Box sx={{ top: '0px', position: 'absolute' }}>
-              <img src={breadcrumbImg} alt={breadcrumbImg} />
-            </Box>
-          </>
+          <></>
         )}
       </Box>
     </Grid>

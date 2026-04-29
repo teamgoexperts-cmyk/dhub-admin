@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
@@ -66,6 +66,7 @@ const EditOffer = () => {
   const [pageLoading, setPageLoading] = useState(true);
   const [services, setServices] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [cities, setCities] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
   const [existingImage, setExistingImage] = useState(null);
@@ -73,8 +74,9 @@ const EditOffer = () => {
     title: '',
     description: '',
     image: null,
-    serviceId: '',
-    categoryId: '',
+    serviceId: [],
+    categoryId: [],
+    cityId: [],
     couponCode: '',
     discountType: 'percentage',
     discountValue: '',
@@ -147,7 +149,11 @@ const EditOffer = () => {
       );
 
       if (res.data.success) {
-        setCategories(isProfessional ? res.data.data || [] : res.data.category || []);
+        setCategories(prev => {
+          const newCategories = isProfessional ? res.data.data || [] : res.data.category || [];
+          const combined = [...prev, ...newCategories];
+          return Array.from(new Map(combined.map(item => [item._id, item])).values());
+        });
       } else {
         setCategories([]);
       }
@@ -186,8 +192,9 @@ const EditOffer = () => {
           title: offer.title || '',
           description: offer.description || '',
           image: null,
-          serviceId: offer.serviceId || '',
-          categoryId: offer.categoryId || '',
+          serviceId: offer.serviceId || [],
+          categoryId: offer.categoryId || [],
+          cityId: offer.cityId || [],
           couponCode: offer.couponCode || '',
           discountType: offer.discountType || 'percentage',
           discountValue: offer.discountValue || '',
@@ -205,21 +212,33 @@ const EditOffer = () => {
           setImagePreview(`${URLS.FileBase}${offer.image}`);
         }
 
-        // Fetch categories for the selected service
-        if (offer.serviceId) {
-          getCategoriesByServiceId(offer.serviceId);
+        // Fetch categories for the selected services
+        if (offer.serviceId && offer.serviceId.length > 0) {
+          offer.serviceId.forEach(id => getCategoriesByServiceId(id));
         }
       } else {
         toast.error(res.data.message || 'Failed to fetch offer details');
-        navigate('/offers/editoffer');
+        navigate('/advertisments/offers');
       }
     } catch (error) {
       const errorMessage = error.response?.data?.message || 'Failed to fetch offer details';
       toast.error(errorMessage);
       console.error('Failed to fetch offer:', error);
-      navigate('/offers/editoffer');
+      navigate('/advertisments/offers');
     } finally {
       setPageLoading(false);
+    }
+  };
+
+  const getCities = async () => {
+    if (!token) return;
+    try {
+      const res = await axios.post(URLS.GetCity, {}, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.data.success) {
+        setCities(res.data.city || []);
+      }
+    } catch (error) {
+      console.error('Failed to fetch cities:', error);
     }
   };
 
@@ -230,12 +249,14 @@ const EditOffer = () => {
       return;
     }
     getServices();
+    getCities();
     getOfferData();
   }, [id]);
 
   useEffect(() => {
-    if (formData.serviceId && services.length > 0) {
-      getCategoriesByServiceId(formData.serviceId);
+    if (formData.serviceId && formData.serviceId.length > 0 && services.length > 0) {
+      setCategories([]);
+      formData.serviceId.forEach(id => getCategoriesByServiceId(id));
     }
   }, [formData.serviceId, services]);
 
@@ -247,16 +268,14 @@ const EditOffer = () => {
     if (name === 'serviceId') {
       setFormData((prev) => ({
         ...prev,
-        [name]: value,
-        categoryId: '', // Reset category when service changes
+        [name]: typeof value === 'string' ? value.split(',') : value,
+        categoryId: [], // Reset category when service changes
       }));
-
-      // Fetch categories for selected service
-      if (value) {
-        getCategoriesByServiceId(value);
-      } else {
-        setCategories([]);
-      }
+    } else if (name === 'categoryId' || name === 'cityId') {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: typeof value === 'string' ? value.split(',') : value,
+      }));
     } else {
       setFormData((prev) => ({
         ...prev,
@@ -342,12 +361,16 @@ const EditOffer = () => {
       newErrors.description = 'Description is required';
     }
 
-    if (!formData.serviceId) {
+    if (!formData.serviceId || formData.serviceId.length === 0) {
       newErrors.serviceId = 'Service is required';
     }
 
-    if (!formData.categoryId) {
+    if (!formData.categoryId || formData.categoryId.length === 0) {
       newErrors.categoryId = 'Category is required';
+    }
+
+    if (!formData.cityId || formData.cityId.length === 0) {
+      newErrors.cityId = 'City is required';
     }
 
     if (!formData.couponCode.trim()) {
@@ -404,6 +427,7 @@ const EditOffer = () => {
         description: formData.description,
         serviceId: formData.serviceId,
         categoryId: formData.categoryId,
+        cityId: formData.cityId,
         couponCode: formData.couponCode.toUpperCase(),
         discountType: formData.discountType,
         discountValue: formData.discountValue,
@@ -422,7 +446,11 @@ const EditOffer = () => {
       if (formData.image) {
         const formDataToSend = new FormData();
         Object.keys(updateData).forEach((key) => {
-          formDataToSend.append(key, updateData[key]);
+          if (Array.isArray(updateData[key])) {
+            updateData[key].forEach(val => formDataToSend.append(`${key}[]`, val));
+          } else {
+            formDataToSend.append(key, updateData[key]);
+          }
         });
         formDataToSend.append('image', formData.image);
 
@@ -637,6 +665,7 @@ const EditOffer = () => {
               <CustomSelect
                 id="serviceId"
                 name="serviceId"
+                multiple
                 value={formData.serviceId}
                 onChange={handleInputChange}
                 fullWidth
@@ -644,7 +673,7 @@ const EditOffer = () => {
                 error={!!errors.serviceId}
               >
                 <MenuItem value="" disabled>
-                  Select Service
+                  Select Services
                 </MenuItem>
                 {services.map((service) => (
                   <MenuItem key={service._id} value={service._id}>
@@ -661,21 +690,22 @@ const EditOffer = () => {
               <CustomSelect
                 id="categoryId"
                 name="categoryId"
+                multiple
                 value={formData.categoryId}
                 onChange={handleInputChange}
                 fullWidth
                 displayEmpty
                 error={!!errors.categoryId}
-                disabled={!formData.serviceId || loadingCategories}
+                disabled={!formData.serviceId.length || loadingCategories}
               >
                 <MenuItem value="" disabled>
-                  {!formData.serviceId
+                  {!formData.serviceId.length
                     ? 'Select Service First'
                     : loadingCategories
                     ? 'Loading Categories...'
                     : categories.length === 0
                     ? 'No Categories Available'
-                    : 'Select Category'}
+                    : 'Select Categories'}
                 </MenuItem>
                 {categories.map((category) => (
                   <MenuItem key={category._id} value={category._id}>
@@ -684,9 +714,34 @@ const EditOffer = () => {
                 ))}
               </CustomSelect>
               {errors.categoryId && <FormHelperText error>{errors.categoryId}</FormHelperText>}
-              {formData.serviceId && !loadingCategories && categories.length > 0 && (
+              {formData.serviceId.length > 0 && !loadingCategories && categories.length > 0 && (
                 <FormHelperText>{categories.length} categories available</FormHelperText>
               )}
+            </Grid>
+
+            {/* City Selection */}
+            <Grid item xs={12} md={6}>
+              <CustomFormLabel htmlFor="cityId">City*</CustomFormLabel>
+              <CustomSelect
+                id="cityId"
+                name="cityId"
+                multiple
+                value={formData.cityId}
+                onChange={handleInputChange}
+                fullWidth
+                displayEmpty
+                error={!!errors.cityId}
+              >
+                <MenuItem value="" disabled>
+                  Select Cities
+                </MenuItem>
+                {cities.map((city) => (
+                  <MenuItem key={city._id} value={city._id}>
+                    {city.name}
+                  </MenuItem>
+                ))}
+              </CustomSelect>
+              {errors.cityId && <FormHelperText error>{errors.cityId}</FormHelperText>}
             </Grid>
 
             {/* Discount Type */}
@@ -868,4 +923,10 @@ const EditOffer = () => {
 };
 
 export default EditOffer;
+
+
+
+
+
+
 

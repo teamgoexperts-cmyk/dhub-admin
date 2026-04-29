@@ -1623,11 +1623,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
+import CustomCKEditor from '../../components/theme-elements/CustomCKEditor';
 import { IconArrowBackUp, IconX, IconPlus, IconFileText, IconUpload } from '@tabler/icons-react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
 import { ToastContainer, toast } from 'react-toastify';
+import { CKEditor } from '@ckeditor/ckeditor5-react';
 import {
   Button,
   styled,
@@ -1754,6 +1756,7 @@ const EditProvider = () => {
     subcategoryId: [],
     childcategoryId: '',
     business_name: '',
+    bio: '',
     passportnumber: '',
     passport_number: '',
     ifsc_code: '',
@@ -1884,6 +1887,7 @@ const EditProvider = () => {
             : [],
         childcategoryId: data.childcategoryId || '',
         business_name: data.business_name || '',
+        bio: data.bio || '',
         passportnumber: data.passportnumber || '',
         passport_number: data.passport_number || '',
         ifsc_code: data.ifsc_code || '',
@@ -2145,6 +2149,11 @@ const EditProvider = () => {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm({ ...form, [name]: value });
+  };
+
+  const handleBioChange = (_event, editor) => {
+    const data = editor.getData();
+    setForm((prev) => ({ ...prev, bio: data }));
   };
 
   const onLoad = (autoC) => {
@@ -3026,6 +3035,21 @@ const EditProvider = () => {
                   )}
                 </Grid>
               </Grid>
+            </ParentCard>
+
+            {/* Bio */}
+            <ParentCard title="Bio">
+              <Box sx={{ p: 2 }}>
+                <CustomFormLabel htmlFor="bio">Bio</CustomFormLabel>
+                <CKEditor
+                  editor={CustomCKEditor}
+                  data={form.bio || ''}
+                  onChange={handleBioChange}
+                  config={{
+                    placeholder: 'about your business',
+                  }}
+                />
+              </Box>
             </ParentCard>
 
             {/* Identity Documents */}

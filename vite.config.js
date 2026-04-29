@@ -52,10 +52,10 @@ import svgr from '@svgr/rollup';
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const proxyTarget = env.VITE_DEV_PROXY_TARGET || 'http://127.0.0.1:5011';
+  const proxyTarget = env.VITE_DEV_PROXY_TARGET || 'https://api.doorstephub.com';
 
   return {
-  // Dev: browser calls same-origin /v1/... → proxied to local Node (see .env.development).
+  // Dev: browser calls same-origin /v1/... → proxied to the configured API target (see .env.development).
   server: {
     proxy: {
       '/v1': {
@@ -66,9 +66,10 @@ export default defineConfig(({ mode }) => {
     },
   },
   resolve: {
-    alias: {
-      src: resolve(__dirname, 'src'),
-    },
+    alias: [
+      { find: 'src', replacement: resolve(__dirname, 'src') },
+      { find: /^ckeditor5$/, replacement: resolve(__dirname, 'node_modules/ckeditor5/dist/ckeditor5.js') },
+    ],
     // One copy of CKEditor 5 core (avoids ckeditor-duplicated-modules with Vite pre-bundling)
     dedupe: ['ckeditor5', '@ckeditor/ckeditor5-core', '@ckeditor/ckeditor5-engine', '@ckeditor/ckeditor5-utils'],
   },
@@ -142,3 +143,8 @@ export default defineConfig(({ mode }) => {
 //   },
 //   plugins: [svgr({ exportAsDefault: true }), react()],
 // });
+
+
+
+
+

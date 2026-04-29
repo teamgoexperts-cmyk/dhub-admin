@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+﻿import React, { useState, useEffect, useMemo } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
@@ -203,18 +203,24 @@ const OffersManagement = () => {
   };
 
   const getServiceDisplayName = (item) => {
-    if (item?.serviceName) return item.serviceName;
+    if (item?.serviceName) {
+      if (Array.isArray(item.serviceName)) return item.serviceName.join(', ');
+      return item.serviceName;
+    }
     if (item?.service?.name) return item.service.name;
-    if (item?.serviceId && typeof item.serviceId === 'object') {
+    if (item?.serviceId && typeof item.serviceId === 'object' && !Array.isArray(item.serviceId)) {
       return item.serviceId.name || item.serviceId.serviceName || 'N/A';
     }
     return 'N/A';
   };
 
   const getCategoryDisplayName = (item) => {
-    if (item?.categoryName) return item.categoryName;
+    if (item?.categoryName) {
+      if (Array.isArray(item.categoryName)) return item.categoryName.join(', ');
+      return item.categoryName;
+    }
     if (item?.category?.name) return item.category.name;
-    if (item?.categoryId && typeof item.categoryId === 'object') {
+    if (item?.categoryId && typeof item.categoryId === 'object' && !Array.isArray(item.categoryId)) {
       return item.categoryId.name || item.categoryId.categoryName || 'N/A';
     }
     return 'N/A';
@@ -583,7 +589,9 @@ const OffersManagement = () => {
                   Service Name
                 </Typography>
                 <Typography variant="body1" mt={1}>
-                  {selectedOffer.serviceName || 'N/A'}
+                  {selectedOffer.serviceName && Array.isArray(selectedOffer.serviceName)
+                    ? selectedOffer.serviceName.join(', ')
+                    : selectedOffer.serviceName || 'N/A'}
                 </Typography>
               </Grid>
 
@@ -592,7 +600,20 @@ const OffersManagement = () => {
                   Category Name
                 </Typography>
                 <Typography variant="body1" mt={1}>
-                  {selectedOffer.categoryName || 'N/A'}
+                  {selectedOffer.categoryName && Array.isArray(selectedOffer.categoryName)
+                    ? selectedOffer.categoryName.join(', ')
+                    : selectedOffer.categoryName || 'N/A'}
+                </Typography>
+              </Grid>
+
+              <Grid item xs={12} md={6}>
+                <Typography variant="caption" color="textSecondary">
+                  City Name
+                </Typography>
+                <Typography variant="body1" mt={1}>
+                  {selectedOffer.cityName && Array.isArray(selectedOffer.cityName)
+                    ? selectedOffer.cityName.join(', ')
+                    : selectedOffer.cityName || 'N/A'}
                 </Typography>
               </Grid>
 
@@ -705,5 +726,11 @@ const OffersManagement = () => {
 };
 
 export default OffersManagement;
+
+
+
+
+
+
 
 

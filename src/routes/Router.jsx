@@ -29,6 +29,8 @@ import ProfessionalProvidersList from '../views/ProfessionalServices/Professiona
 import EditProfessionalProvider from '../views/ProfessionalServices/EditProfessionalProvider';
 import ViewProfessionalProvider from '../views/ProfessionalServices/ViewProfessionalProvider';
 import ProviderServiceRates from '../views/ProfessionalServices/ProviderServiceRates';
+import AdminServiceRates from '../views/AdminServiceRates/AdminServiceRates';
+import AdminProfessionalServiceRates from '../views/AdminProfessionalServiceRates/AdminProfessionalServiceRates';
 import ProviderServiceAddons from '../views/ProfessionalServices/ProviderServiceAddons';
 import ServiceAddons from '../views/Providers/ServiceAddons';
 import AllAmenities from '../views/ProfessionalServices/Amenities/AllAmenities';
@@ -937,6 +939,9 @@ const Router = [
       { path: '/view-team-member/:id', element: <ViewTeamMember /> },
 
 
+
+      { path: '/admin-service-rates', element: <AdminServiceRates /> },
+      { path: '/admin-professional-service-rates', element: <AdminProfessionalServiceRates /> },
 
       { path: '/service-requests', element: <ProviderServiceRequests /> },
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
@@ -460,7 +460,7 @@ const SingleViewServiceRequest = () => {
                         {serviceData.benefitsOfTheService.map((benefit, index) => (
                           <ListItem key={index}>
                             <ListItemText
-                              primary={`ÃƒÂ¢Ã…â€œÃ¢â‚¬Å“ ${benefit.benefitsOfTheService || benefit}`}
+                              primary={`ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ ${benefit.benefitsOfTheService || benefit}`}
                             />
                           </ListItem>
                         ))}
@@ -726,4 +726,10 @@ const SingleViewServiceRequest = () => {
 };
 
 export default SingleViewServiceRequest;
+
+
+
+
+
+
 

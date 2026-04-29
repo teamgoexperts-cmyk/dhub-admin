@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
     Box,
     Button,
@@ -281,10 +281,10 @@ const NotificationHistory = () => {
                                                 <TableCell>
                                                     {notification.image ? (
                                                         <Avatar
-                                                            src={notification.image.startsWith('http') ? notification.image : `https://api.doorstephub.com${notification.image}`}
+                                                            src={notification.image.startsWith('http') ? notification.image : `https://api.doorstephub.com/${notification.image}`}
                                                             variant="rounded"
                                                             sx={{ width: 45, height: 45, border: '1px solid rgba(24, 197, 188, 0.2)', cursor: 'pointer' }}
-                                                            onClick={() => window.open(notification.image.startsWith('http') ? notification.image : `https://api.doorstephub.com${notification.image}`, '_blank')}
+                                                            onClick={() => window.open(notification.image.startsWith('http') ? notification.image : `https://api.doorstephub.com/${notification.image}`, '_blank')}
                                                         />
                                                     ) : (
                                                         <Typography variant="caption" color="textSecondary">None</Typography>
@@ -345,3 +345,9 @@ const NotificationHistory = () => {
 };
 
 export default NotificationHistory;
+
+
+
+
+
+

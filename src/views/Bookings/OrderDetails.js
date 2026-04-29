@@ -330,6 +330,20 @@ const OrderDetails = () => {
     const normalizedPaymentRequestStatus = (orderData.paymentRequest?.status || '').toLowerCase();
     const normalizedPaymentStatus = (orderData.paymentStatus || '').toLowerCase();
     const normalizedPaymentRequestType = String(orderData.paymentRequest?.type || '').toLowerCase();
+    const isPaymentCollected =
+        ['partial', 'paid', 'completed', 'success'].includes(normalizedPaymentStatus) ||
+        ['paid', 'completed', 'success'].includes(normalizedPaymentRequestStatus) ||
+        Number(orderData.partialAmountPaid || 0) > 0 ||
+        Number(orderData.fullAmountPaid || 0) > 0;
+    const paymentCollectedAmount = Number(orderData.paymentCollectedAmount || 0);
+    const fallbackCollectedAmount = Number(orderData.partialAmountPaid || 0) + Number(orderData.fullAmountPaid || 0);
+    const resolvedCollectedAmount = paymentCollectedAmount > 0
+        ? paymentCollectedAmount
+        : (!isPaymentCollected
+            ? 0
+            : (fallbackCollectedAmount > 0
+                ? fallbackCollectedAmount
+                : Number(orderData.amount || 0)));
     const hasQuotationPaymentContext =
         Number(orderData.paymentRequest?.amount || 0) > 0 ||
         ['partial', 'full'].includes(normalizedPaymentRequestType);
@@ -357,7 +371,10 @@ const OrderDetails = () => {
     const isPartialQuotationPayment =
         normalizedPaymentRequestType === 'partial' &&
         hasCompletedQuotationPayment;
-    const initialCollectedAmount = Number(orderData.amount || 0);
+    const initialCollectedAmount =
+        isPaymentCollected && !isPartialQuotationPayment
+            ? Number(orderData.amount || 0)
+            : 0;
     const advancePaidAmount = Number(orderData.partialAmountPaid || 0);
     const rawFullAmountPaid = Number(orderData.fullAmountPaid || 0);
     const getQuotationGrandTotal = (quotation) => {
@@ -389,12 +406,7 @@ const OrderDetails = () => {
     const serviceCenterAdvancePaidAmount = isInitialServiceCenterPaymentFlow ? advancePaidAmount : 0;
     const serviceCenterFullPaidAmount = isInitialServiceCenterPaymentFlow ? rawFullAmountPaid : 0;
     const serviceCenterCurrentPaidAmount = isInitialServiceCenterPaymentFlow
-        ? Number(
-            orderData.amount ||
-            orderData.partialAmountPaid ||
-            orderData.fullAmountPaid ||
-            0
-        )
+        ? resolvedCollectedAmount
         : 0;
     const serviceCenterGrandTotalAmount = isInitialServiceCenterPaymentFlow
         ? Number(orderData.totalAmount || 0)
@@ -404,7 +416,7 @@ const OrderDetails = () => {
             Number(
                 (
                     serviceCenterGrandTotalAmount -
-                    (serviceCenterAdvancePaidAmount + serviceCenterFullPaidAmount || serviceCenterCurrentPaidAmount)
+                    (resolvedCollectedAmount || serviceCenterAdvancePaidAmount + serviceCenterFullPaidAmount || serviceCenterCurrentPaidAmount)
                 ).toFixed(2)
             ),
             0
@@ -444,9 +456,9 @@ const OrderDetails = () => {
     const pendingQuotationAmount = Math.max(Number((estimationGrandTotal - advancePaidAmount).toFixed(2)), 0);
     const singleQuotationRemainingAfterAdvance =
         !hasMultipleQuotations &&
-        isFullQuotationPayment &&
-        advancePaidAmount > 0 &&
-        estimationGrandTotal > 0
+            isFullQuotationPayment &&
+            advancePaidAmount > 0 &&
+            estimationGrandTotal > 0
             ? pendingQuotationAmount
             : 0;
     const effectiveFullQuotationPaidAmount =
@@ -467,14 +479,14 @@ const OrderDetails = () => {
             : isPartialQuotationPayment
                 ? (initialCollectedAmount + advancePaidAmount)
                 : isInitialServiceCenterPaymentFlow
-                    ? (serviceCenterAdvancePaidAmount + serviceCenterFullPaidAmount || serviceCenterCurrentPaidAmount)
-                    : Number(orderData.amount || 0);
+                    ? (resolvedCollectedAmount || serviceCenterAdvancePaidAmount + serviceCenterFullPaidAmount || serviceCenterCurrentPaidAmount)
+                    : resolvedCollectedAmount;
     const displayPaymentRequestAmount =
         isFullQuotationPayment && estimationGrandTotal > 0
-            ? effectiveFullQuotationPaidAmount
+            ? Math.max(0, effectiveFullQuotationPaidAmount - Number(orderData.couponDiscountAmount || 0))
             : isPartialQuotationPayment
-                ? advancePaidAmount
-                : Number(orderData.paymentRequest?.amount || 0);
+                ? Math.max(0, advancePaidAmount - (isFullQuotationPayment ? 0 : Number(orderData.couponDiscountAmount || 0)))
+                : Math.max(0, Number(orderData.paymentRequest?.amount || 0) - Number(orderData.couponDiscountAmount || 0));
 
     const paymentFlowRows = [];
     if (initialCollectedAmount > 0 && !isInitialServiceCenterPaymentFlow) {
@@ -515,9 +527,21 @@ const OrderDetails = () => {
             paymentFlowRows.push({ label: 'Quotation Advance Paid', amount: advancePaidAmount });
         }
         if (isFullQuotationPayment && rawDisplayFullPaidAmount > 0) {
-            paymentFlowRows.push({ label: 'Amount received (quotation balance)', amount: rawDisplayFullPaidAmount });
+            const discount = Number(orderData.couponDiscountAmount || 0);
+            if (discount > 0) {
+                paymentFlowRows.push({ label: 'Amount received (quotation balance)', amount: Math.max(0, rawDisplayFullPaidAmount - discount) });
+                paymentFlowRows.push({ label: `Coupon Discount (${orderData.couponCode || 'Promo'})`, amount: discount });
+            } else {
+                paymentFlowRows.push({ label: 'Amount received (quotation balance)', amount: rawDisplayFullPaidAmount });
+            }
         } else if (!isPartialQuotationPayment && rawFullAmountPaid > 0) {
-            paymentFlowRows.push({ label: 'Amount received (additional payment)', amount: rawFullAmountPaid });
+            const discount = Number(orderData.couponDiscountAmount || 0);
+            if (discount > 0) {
+                paymentFlowRows.push({ label: 'Amount received (additional payment)', amount: Math.max(0, rawFullAmountPaid - discount) });
+                paymentFlowRows.push({ label: `Coupon Discount (${orderData.couponCode || 'Promo'})`, amount: discount });
+            } else {
+                paymentFlowRows.push({ label: 'Amount received (additional payment)', amount: rawFullAmountPaid });
+            }
         }
     }
     const uniquePaymentFlowRows = paymentFlowRows.filter((item, index, rows) =>
@@ -533,37 +557,39 @@ const OrderDetails = () => {
             ? 'Advance paid (initial booking)'
             : isInitialServiceCenterPaymentFlow && serviceCenterFullPaidAmount > 0
                 ? 'Amount received (full booking payment)'
-        : hasMultipleQuotations && isFullQuotationPayment
-            ? 'Amount received (revised balance)'
-            : hasMultipleQuotations && hasRevisedAdvanceSettlement
-                ? 'Advance paid (revised quotation)'
-                : Number(orderData.partialAmountPaid) > 0
-                    ? 'Advance paid'
-                    : 'Amount paid';
+                : hasMultipleQuotations && isFullQuotationPayment
+                    ? 'Amount received (revised balance)'
+                    : hasMultipleQuotations && hasRevisedAdvanceSettlement
+                        ? 'Advance paid (revised quotation)'
+                        : Number(orderData.partialAmountPaid) > 0
+                            ? 'Advance paid'
+                            : initialCollectedAmount > 0
+                                ? 'Initial Booking Payment'
+                                : 'Amount paid';
     const summaryPrimaryAmount =
         isInitialServiceCenterPaymentFlow && serviceCenterAdvancePaidAmount > 0
             ? serviceCenterAdvancePaidAmount
             : isInitialServiceCenterPaymentFlow && serviceCenterFullPaidAmount > 0
                 ? serviceCenterFullPaidAmount
-        : hasMultipleQuotations && isFullQuotationPayment
-            ? latestQuotationOriginalPending
-            : hasMultipleQuotations && hasRevisedAdvanceSettlement
-                ? revisedAdvanceOnlyPaid
-                : Number(orderData.partialAmountPaid || 0);
+                : hasMultipleQuotations && isFullQuotationPayment
+                    ? Math.max(0, latestQuotationOriginalPending - Number(orderData.couponDiscountAmount || 0))
+                    : hasMultipleQuotations && hasRevisedAdvanceSettlement
+                        ? revisedAdvanceOnlyPaid
+                        : Number(orderData.partialAmountPaid || initialCollectedAmount || 0);
     const summarySecondaryLabel =
         isInitialServiceCenterPaymentFlow
             ? 'Remaining balance on booking'
-        : hasMultipleQuotations && isFullQuotationPayment
-            ? 'Advance on revised quotation'
-            : isPartialQuotationPayment
-                ? 'Balance still due'
-                : 'Amount received recently';
+            : hasMultipleQuotations && isFullQuotationPayment
+                ? 'Advance on revised quotation'
+                : isPartialQuotationPayment
+                    ? 'Balance still due'
+                    : 'Amount received recently';
     const summarySecondaryAmount =
         isInitialServiceCenterPaymentFlow
             ? serviceCenterPendingAmount
-        : hasMultipleQuotations && isFullQuotationPayment
-            ? latestQuotationOriginalAdvance
-            : rawDisplayFullPaidAmount;
+            : hasMultipleQuotations && isFullQuotationPayment
+                ? latestQuotationOriginalAdvance
+                : displayPaymentRequestAmount;
 
     // Robust Name Detection
     const providerDisplayName = provider.businessName ||
@@ -1128,161 +1154,168 @@ const OrderDetails = () => {
                                             ? 'ADVANCE PAID'
                                             : showPreviousQuotationSettledState
                                                 ? 'ADVANCE PAID'
-                                            : showPaidQuotationState
-                                                ? (isPartialQuotationPayment ? 'ADVANCE PAID' : 'PAID')
-                                            : showQuotationSentState
-                                                ? 'QUOTATION SENT'
-                                                : (est.status?.toUpperCase() || 'PENDING');
+                                                : showPaidQuotationState
+                                                    ? (isPartialQuotationPayment ? 'ADVANCE PAID' : 'PAID')
+                                                    : showQuotationSentState
+                                                        ? 'QUOTATION SENT'
+                                                        : (est.status?.toUpperCase() || 'PENDING');
 
                                         return (
-                                        <Card key={est._id || index} elevation={3} sx={{ borderRadius: '12px', mb: 3, border: index === 0 ? '2px solid #007367' : 'none' }}>
-                                            <Paper sx={{ p: 2, bgcolor: index === 0 ? '#007367' : 'grey.200', color: index === 0 ? '#fff' : 'text.primary', borderRadius: '12px 12px 0 0' }}>
-                                                <Stack direction="row" justifyContent="space-between" alignItems="center">
-                                                    <Stack direction="row" spacing={1.5} alignItems="center">
-                                                        <Typography variant="subtitle1" fontWeight="700">
-                                                            Quotation {sortedEST.length - index} {index === 0 && '(Latest)'}
-                                                        </Typography>
-                                                        <Typography variant="caption" sx={{ opacity: 0.8 }}>
-                                                            {est.date} {est.time}
-                                                        </Typography>
+                                            <Card key={est._id || index} elevation={3} sx={{ borderRadius: '12px', mb: 3, border: index === 0 ? '2px solid #007367' : 'none' }}>
+                                                <Paper sx={{ p: 2, bgcolor: index === 0 ? '#007367' : 'grey.200', color: index === 0 ? '#fff' : 'text.primary', borderRadius: '12px 12px 0 0' }}>
+                                                    <Stack direction="row" justifyContent="space-between" alignItems="center">
+                                                        <Stack direction="row" spacing={1.5} alignItems="center">
+                                                            <Typography variant="subtitle1" fontWeight="700">
+                                                                Quotation {sortedEST.length - index} {index === 0 && '(Latest)'}
+                                                            </Typography>
+                                                            <Typography variant="caption" sx={{ opacity: 0.8 }}>
+                                                                {est.date} {est.time}
+                                                            </Typography>
+                                                        </Stack>
+                                                        <Chip
+                                                            label={quotationChipLabel}
+                                                            size="small"
+                                                            sx={{
+                                                                bgcolor: (showPaidQuotationState || showPreviousQuotationSettledState)
+                                                                    ? (index === 0 ? '#DCFCE7' : '#2E7D32')
+                                                                    : showQuotationSentState
+                                                                        ? (index === 0 ? '#FFF4E5' : '#ED6C02')
+                                                                        : index === 0
+                                                                            ? 'rgba(255,255,255,0.9)'
+                                                                            : '#007367',
+                                                                color: (showPaidQuotationState || showPreviousQuotationSettledState)
+                                                                    ? (index === 0 ? '#166534' : '#fff')
+                                                                    : showQuotationSentState
+                                                                        ? (index === 0 ? '#B45309' : '#fff')
+                                                                        : index === 0
+                                                                            ? '#007367'
+                                                                            : '#fff',
+                                                                fontWeight: '900',
+                                                            }}
+                                                        />
                                                     </Stack>
-                                                    <Chip
-                                                        label={quotationChipLabel}
-                                                        size="small"
-                                                        sx={{
-                                                            bgcolor: (showPaidQuotationState || showPreviousQuotationSettledState)
-                                                                ? (index === 0 ? '#DCFCE7' : '#2E7D32')
-                                                                : showQuotationSentState
-                                                                    ? (index === 0 ? '#FFF4E5' : '#ED6C02')
-                                                                : index === 0
-                                                                    ? 'rgba(255,255,255,0.9)'
-                                                                    : '#007367',
-                                                            color: (showPaidQuotationState || showPreviousQuotationSettledState)
-                                                                ? (index === 0 ? '#166534' : '#fff')
-                                                                : showQuotationSentState
-                                                                    ? (index === 0 ? '#B45309' : '#fff')
-                                                                : index === 0
-                                                                    ? '#007367'
-                                                                    : '#fff',
-                                                            fontWeight: '900',
-                                                        }}
-                                                    />
-                                                </Stack>
-                                            </Paper>
-                                            <CardContent>
-                                                <TableContainer component={Box}>
-                                                    <Table size="small">
-                                                        <TableHead>
-                                                            <TableRow>
-                                                                <TableCell sx={{ fontWeight: 'bold' }}>Item Description</TableCell>
-                                                                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Type</TableCell>
-                                                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Price</TableCell>
-                                                            </TableRow>
-                                                        </TableHead>
-                                                        <TableBody>
-                                                            {(est.ratedCards || []).map((item, i) => (
-                                                                <TableRow key={`rc-${i}`}>
-                                                                    <TableCell>
-                                                                        <Typography variant="body2">{item.serviceName || item.name || 'Service'}</Typography>
-                                                                        {item.quantity > 1 && <Typography variant="caption" color="textSecondary">{item.quantity} units</Typography>}
-                                                                    </TableCell>
-                                                                    <TableCell align="center"><Chip label="Service" size="small" variant="outlined" color="info" /></TableCell>
-                                                                    <TableCell align="right">
-                                                                        <Typography variant="body2">&#8377;{(item.price || item.amount || item.rate || 0) * (item.quantity || 1)}</Typography>
-                                                                    </TableCell>
+                                                </Paper>
+                                                <CardContent>
+                                                    <TableContainer component={Box}>
+                                                        <Table size="small">
+                                                            <TableHead>
+                                                                <TableRow>
+                                                                    <TableCell sx={{ fontWeight: 'bold' }}>Item Description</TableCell>
+                                                                    <TableCell align="center" sx={{ fontWeight: 'bold' }}>Type</TableCell>
+                                                                    <TableCell align="right" sx={{ fontWeight: 'bold' }}>Price</TableCell>
                                                                 </TableRow>
-                                                            ))}
-                                                            {(est.spareParts || []).map((item, i) => {
-                                                                const up = item.customer_price || item.price || item.amount || 0;
-                                                                return (
-                                                                    <TableRow key={`sp-${i}`}>
+                                                            </TableHead>
+                                                            <TableBody>
+                                                                {(est.ratedCards || []).map((item, i) => (
+                                                                    <TableRow key={`rc-${i}`}>
                                                                         <TableCell>
-                                                                            <Typography variant="body2">{item.name || item.partName || 'Spare'}</Typography>
+                                                                            <Typography variant="body2">{item.serviceName || item.name || 'Service'}</Typography>
                                                                             {item.quantity > 1 && <Typography variant="caption" color="textSecondary">{item.quantity} units</Typography>}
                                                                         </TableCell>
-                                                                        <TableCell align="center"><Chip label="Spare Part" size="small" variant="outlined" color="primary" /></TableCell>
+                                                                        <TableCell align="center"><Chip label="Service" size="small" variant="outlined" color="info" /></TableCell>
                                                                         <TableCell align="right">
-                                                                            <Typography variant="body2">&#8377;{up * (item.quantity || 1)}</Typography>
+                                                                            <Typography variant="body2">&#8377;{(item.price || item.amount || item.rate || 0) * (item.quantity || 1)}</Typography>
                                                                         </TableCell>
                                                                     </TableRow>
-                                                                );
-                                                            })}
-                                                            {(est.serviceCards || []).map((item, i) => (
-                                                                <TableRow key={`sc-${i}`}>
-                                                                    <TableCell>
-                                                                        <Typography variant="body2">{item.name || item.cardName || 'Plan'}</Typography>
-                                                                    </TableCell>
-                                                                    <TableCell align="center"><Chip label="Card" size="small" variant="outlined" color="secondary" /></TableCell>
-                                                                    <TableCell align="right">
-                                                                        <Typography variant="body2">&#8377;{(item.price || item.amount || 0) * (item.quantity || 1)}</Typography>
-                                                                    </TableCell>
-                                                                </TableRow>
-                                                            ))}
-                                                        </TableBody>
-                                                    </Table>
-                                                </TableContainer>
+                                                                ))}
+                                                                {(est.spareParts || []).map((item, i) => {
+                                                                    const up = item.customer_price || item.price || item.amount || 0;
+                                                                    return (
+                                                                        <TableRow key={`sp-${i}`}>
+                                                                            <TableCell>
+                                                                                <Typography variant="body2">{item.name || item.partName || 'Spare'}</Typography>
+                                                                                {item.quantity > 1 && <Typography variant="caption" color="textSecondary">{item.quantity} units</Typography>}
+                                                                            </TableCell>
+                                                                            <TableCell align="center"><Chip label="Spare Part" size="small" variant="outlined" color="primary" /></TableCell>
+                                                                            <TableCell align="right">
+                                                                                <Typography variant="body2">&#8377;{up * (item.quantity || 1)}</Typography>
+                                                                            </TableCell>
+                                                                        </TableRow>
+                                                                    );
+                                                                })}
+                                                                {(est.serviceCards || []).map((item, i) => (
+                                                                    <TableRow key={`sc-${i}`}>
+                                                                        <TableCell>
+                                                                            <Typography variant="body2">{item.name || item.cardName || 'Plan'}</Typography>
+                                                                        </TableCell>
+                                                                        <TableCell align="center"><Chip label="Card" size="small" variant="outlined" color="secondary" /></TableCell>
+                                                                        <TableCell align="right">
+                                                                            <Typography variant="body2">&#8377;{(item.price || item.amount || 0) * (item.quantity || 1)}</Typography>
+                                                                        </TableCell>
+                                                                    </TableRow>
+                                                                ))}
+                                                            </TableBody>
+                                                        </Table>
+                                                    </TableContainer>
 
-                                                <Box
-                                                    mt={2}
-                                                    p={1.5}
-                                                    sx={{
-                                                        bgcolor: 'rgba(6, 24, 30, 0.96)',
-                                                        borderRadius: '8px',
-                                                        border: '1px solid rgba(24, 197, 188, 0.14)'
-                                                    }}
-                                                >
-                                                    <Grid container justifyContent="flex-end">
-                                                        <Grid item xs={12} md={6}>
-                                                            <Stack spacing={0.5}>
-                                                                <Stack direction="row" justifyContent="space-between">
-                                                                    <Typography variant="body2" color="rgba(233, 255, 251, 0.72)">Base Amount:</Typography>
-                                                                    <Typography variant="body2" fontWeight="600" color="#e8fffb">&#8377;{est.baseAmount}</Typography>
-                                                                </Stack>
-                                                                <Stack direction="row" justifyContent="space-between">
-                                                                    <Typography variant="body2" color="rgba(233, 255, 251, 0.72)">GST (18%):</Typography>
-                                                                    <Typography variant="body2" fontWeight="600" color="#e8fffb">&#8377;{est.gstAmount}</Typography>
-                                                                </Stack>
-                                                                <Divider sx={{ my: 0.5 }} />
-                                                                <Stack direction="row" justifyContent="space-between">
-                                                                    <Typography variant="subtitle1" fontWeight="700" color="#e8fffb">Grand Total:</Typography>
-                                                                    <Typography variant="subtitle1" fontWeight="700" color="primary.main">&#8377;{est.grandTotal}</Typography>
-                                                                </Stack>
-                                                                {(showPaidQuotationState || showPreviousQuotationSettledState) && isPartialQuotationPayment && (
-                                                                    <>
-                                                                        <Divider sx={{ my: 0.75 }} />
-                                                                        <Stack direction="row" justifyContent="space-between">
-                                                                            <Typography variant="body2" color="rgba(233, 255, 251, 0.72)">Advance Paid:</Typography>
-                                                                            <Typography variant="body2" fontWeight="700" color="success.main">
-                                                                                &#8377;{
-                                                                                    showLatestRevisedAdvanceState
-                                                                                        ? revisedAdvanceOnlyPaid
-                                                                                        : showPreviousQuotationSettledState
-                                                                                            ? earliestQuotationOriginalAdvance
-                                                                                            : advancePaidAmount
-                                                                                }
-                                                                            </Typography>
+                                                    <Box
+                                                        mt={2}
+                                                        p={1.5}
+                                                        sx={{
+                                                            bgcolor: 'rgba(6, 24, 30, 0.96)',
+                                                            borderRadius: '8px',
+                                                            border: '1px solid rgba(24, 197, 188, 0.14)'
+                                                        }}
+                                                    >
+                                                        <Grid container justifyContent="flex-end">
+                                                            <Grid item xs={12} md={6}>
+                                                                <Stack spacing={0.5}>
+                                                                    <Stack direction="row" justifyContent="space-between">
+                                                                        <Typography variant="body2" color="rgba(233, 255, 251, 0.72)">Base Amount:</Typography>
+                                                                        <Typography variant="body2" fontWeight="600" color="#e8fffb">&#8377;{est.baseAmount}</Typography>
+                                                                    </Stack>
+                                                                    <Stack direction="row" justifyContent="space-between">
+                                                                        <Typography variant="body2" color="rgba(233, 255, 251, 0.72)">GST (18%):</Typography>
+                                                                        <Typography variant="body2" fontWeight="600" color="#e8fffb">&#8377;{est.gstAmount}</Typography>
+                                                                    </Stack>
+                                                                    <Divider sx={{ my: 0.5 }} />
+                                                                    <Stack direction="row" justifyContent="space-between">
+                                                                        <Typography variant="subtitle1" fontWeight="700" color="#e8fffb">Grand Total:</Typography>
+                                                                        <Typography variant="subtitle1" fontWeight="700" color="primary.main">&#8377;{est.grandTotal}</Typography>
+                                                                    </Stack>
+                                                                    {orderData.couponDiscountAmount > 0 && index === 0 && (
+                                                                        <Stack direction="row" justifyContent="space-between" mt={0.5}>
+                                                                            <Typography variant="body2" color="rgba(233, 255, 251, 0.72)">Coupon Discount ({orderData.couponCode || 'Applied'}):</Typography>
+                                                                            <Typography variant="body2" fontWeight="600" color="success.main">-&#8377;{orderData.couponDiscountAmount}</Typography>
                                                                         </Stack>
-                                                                        <Stack direction="row" justifyContent="space-between">
-                                                                            <Typography variant="body2">Pending Amount:</Typography>
-                                                                            <Typography variant="body2" fontWeight="700" color="warning.main">
-                                                                                &#8377;{
-                                                                                    showLatestRevisedAdvanceState
-                                                                                        ? revisedQuotationPendingAfterAdvance
-                                                                                        : showPreviousQuotationSettledState
-                                                                                            ? earliestQuotationOriginalPending
-                                                                                            : pendingQuotationAmount
-                                                                                }
-                                                                            </Typography>
-                                                                        </Stack>
-                                                                    </>
-                                                                )}
-                                                            </Stack>
+                                                                    )}
+                                                                    {(showPaidQuotationState || showPreviousQuotationSettledState) && isPartialQuotationPayment && (
+                                                                        <>
+                                                                            <Divider sx={{ my: 0.75 }} />
+                                                                            <Stack direction="row" justifyContent="space-between">
+                                                                                <Typography variant="body2" color="rgba(233, 255, 251, 0.72)">Advance Paid:</Typography>
+                                                                                <Typography variant="body2" fontWeight="700" color="success.main">
+                                                                                    &#8377;{
+                                                                                        showLatestRevisedAdvanceState
+                                                                                            ? revisedAdvanceOnlyPaid
+                                                                                            : showPreviousQuotationSettledState
+                                                                                                ? earliestQuotationOriginalAdvance
+                                                                                                : advancePaidAmount
+                                                                                    }
+                                                                                </Typography>
+                                                                            </Stack>
+                                                                            <Stack direction="row" justifyContent="space-between">
+                                                                                <Typography variant="body2">Pending Amount:</Typography>
+                                                                                <Typography variant="body2" fontWeight="700" color="warning.main">
+                                                                                    &#8377;{
+                                                                                        showLatestRevisedAdvanceState
+                                                                                            ? revisedQuotationPendingAfterAdvance
+                                                                                            : showPreviousQuotationSettledState
+                                                                                                ? earliestQuotationOriginalPending
+                                                                                                : pendingQuotationAmount
+                                                                                    }
+                                                                                </Typography>
+                                                                            </Stack>
+                                                                        </>
+                                                                    )}
+                                                                </Stack>
+                                                            </Grid>
                                                         </Grid>
-                                                    </Grid>
-                                                </Box>
-                                            </CardContent>
-                                        </Card>
-                                    )});
+                                                    </Box>
+                                                </CardContent>
+                                            </Card>
+                                        )
+                                    });
                                 })()}
                             </Box>
                         )}

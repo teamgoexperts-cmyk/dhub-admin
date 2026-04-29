@@ -72,6 +72,7 @@ export const URLS = {
   DeleteProvider: Url + 'v1/dhubApi/admin/provider/deleteprovider',
   GetDeletedProviders: Url + 'v1/dhubApi/admin/provider/getdeletedproviders',
   RestoreProvider: Url + 'v1/dhubApi/admin/provider/restoreprovider',
+  DeleteProviderPermanent: Url + 'v1/dhubApi/admin/provider/deleteprovider-permanent',
   GetProviderStatus: Url + 'v1/dhubApi/admin/provider/getproviders',
   ProviderUserSendMail: Url + 'v1/dhubApi/admin/provider/getproviders',
   UpdateProviderStatus: Url + 'v1/dhubApi/admin/provider/update-status/',
@@ -216,6 +217,7 @@ export const URLS = {
   GetOnDemandServicesbyZoneId: Url + 'v1/dhubApi/admin/crm-booking/get-ondemand-services',
   GetServiceRateCards: Url + 'v1/dhubApi/admin/crm-booking/get-serviceratecards-by-serviceid',
   AddCrmBooking: Url + 'v1/dhubApi/admin/crm-booking/add-crm-booking',
+  InitiateCrmBookingPayment: Url + 'v1/dhubApi/admin/crm-booking/initiate-crm-payment',
   GetVerifiedPartnersCrmBookingsByStatus: Url + 'v1/dhubApi/admin/crm-booking/get-crm-bookings',
   GetVerifiedPartnersCrmbookingByStatusOffline: Url + 'v1/dhubApi/admin/crm-booking/get-crm-bookings-offline',
   GetServiceCrmBookingsById: Url + 'v1/dhubApi/admin/crm-booking/get-crm-booking-by-id',
@@ -234,6 +236,10 @@ export const URLS = {
   GetBookingsAnalytics: Url + 'v1/dhubApi/admin/orders/analytics',
   GetOrderById: (orderId) => Url + `v1/dhubApi/admin/orders/${orderId}`,
   GetServiceReviews: Url + 'v1/dhubApi/admin/orders/service-reviews',
+  GetProfessionalProviders: Url + 'v1/dhubApi/admin/professional-providers/get-all-professional-providers',
+  GetProfessionalCategoriesList: Url + 'v1/dhubApi/admin/professional-services-category/getallcategorys',
+  GetProfessionalSubcategoriesList: Url + 'v1/dhubApi/admin/professional-services-subcategory/getallsubcategorys',
+  GetProfessionalAmenitiesList: Url + 'v1/dhubApi/admin/professional-services-amenities/list',
 
   //CRM Website Bookings
   GetCRMWebsiteBookings: Url + 'v1/dhubApi/admin/crm-website-bookings/get-all-crm-bookings',

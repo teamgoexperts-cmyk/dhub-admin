@@ -41,14 +41,15 @@ const BCrumb = [
 ];
 
 // API Configuration
-const BASE_URL = 'https://api.doorstephub.com';
+import { URLS } from 'src/Url';
+
 const API_URLS = {
-    GET_SERVICES: `${BASE_URL}/v1/dhubApi/admin/service/getactiveservices`,
-    ADD_SLUG: `${BASE_URL}/v1/dhubApi/admin/slugs/add`,
-    GET_ALL_SLUGS: `${BASE_URL}/v1/dhubApi/admin/slugs/getall`,
-    UPDATE_SLUG: `${BASE_URL}/v1/dhubApi/admin/slugs/update`,
-    DELETE_SLUG: `${BASE_URL}/v1/dhubApi/admin/slugs/delete`,
-    GET_SINGLE: `${BASE_URL}/v1/dhubApi/admin/slugs/get`,
+    GET_SERVICES: `${URLS.Base}v1/dhubApi/admin/service/getactiveservices`,
+    ADD_SLUG: `${URLS.Base}v1/dhubApi/admin/slugs/add`,
+    GET_ALL_SLUGS: `${URLS.Base}v1/dhubApi/admin/slugs/getall`,
+    UPDATE_SLUG: `${URLS.Base}v1/dhubApi/admin/slugs/update`,
+    DELETE_SLUG: `${URLS.Base}v1/dhubApi/admin/slugs/delete`,
+    GET_SINGLE: `${URLS.Base}v1/dhubApi/admin/slugs/get`,
 };
 
 const getToken = () => {

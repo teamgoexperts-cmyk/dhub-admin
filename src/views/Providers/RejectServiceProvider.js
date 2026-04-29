@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
-import { IconAnalyze, IconEye, IconTrash, IconChartBar, IconDotsVertical } from '@tabler/icons-react';
+import { IconAnalyze, IconEye, IconTrash, IconChartBar, IconDotsVertical, IconCheck } from '@tabler/icons-react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import PageContainer from 'src/components/container/PageContainer';
@@ -36,6 +36,7 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import axios from 'axios';
 import { URLS } from '../../Url';
+import { getEncodedImageUrl } from 'src/utils/imageHelper';
 
 // Styled Components
 const CustomSelect = styled(Select)({
@@ -331,6 +332,19 @@ const RejectServiceProvider = () => {
     handleActionMenuClose();
   };
 
+  const handleApprove = async (row) => {
+    if (!token) return;
+    try {
+      await axios.put(`${URLS.UpdateProviderStatus}${row._id}`, { status: 'active' }, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      toast.success('Provider approved successfully');
+      getData();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to approve provider');
+    }
+  };
+
   // âœ… NEW: Bulk Delete Handler
   const handleBulkDelete = async () => {
     if (!token) {
@@ -478,7 +492,7 @@ const RejectServiceProvider = () => {
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={2} height="100%">
             <Avatar
-              src={`${URLS.FileBase}${params.row.image}`}
+              src={getEncodedImageUrl(params.row.image || params.row.logo)}
               alt={`${params.row.firstName} ${params.row.lastName}`}
               sx={{ width: 40, height: 40 }}
             />
@@ -559,15 +573,22 @@ const RejectServiceProvider = () => {
       {
         field: 'action',
         headerName: 'Action',
-        width: 80,
+        width: 150,
         headerAlign: 'center',
         align: 'center',
         sortable: false,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" justifyContent="center" height="100%">
-            <IconButton size="small" onClick={(e) => handleActionMenuOpen(e, params.row)} sx={{ p: 0 }}>
-              <IconDotsVertical size={20} />
-            </IconButton>
+            <Button
+              size="small"
+              variant="contained"
+              color="success"
+              startIcon={<IconCheck size={14} />}
+              sx={{ px: 1.5, py: 0.5, minWidth: 0 }}
+              onClick={() => handleApprove(params.row)}
+            >
+              Approve
+            </Button>
           </Box>
         ),
       },

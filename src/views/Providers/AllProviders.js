@@ -46,6 +46,7 @@ import { useTheme } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import { URLS } from '../../Url';
+import { getEncodedImageUrl } from 'src/utils/imageHelper';
 import axios from 'axios';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Service Provider ' }];
@@ -216,15 +217,19 @@ const Providers = () => {
 
   const handleDelete = async (row) => {
     if (!token) return;
+    handleActionMenuClose();
     if (window.confirm('Do you really want to delete this provider?')) {
       setLoading(true);
       try {
         const res = await axios.delete(`${URLS.DeleteProvider}/${row._id}`, { headers: { Authorization: `Bearer ${token}` } });
-        if (res.status === 200) { toast.success(res.data.message); getData(); }
+        if (res.status === 200) {
+          toast.success(res.data.message);
+          setData((prev) => prev.filter((item) => item._id !== row._id));
+          setFilteredData((prev) => prev.filter((item) => item._id !== row._id));
+        }
       } catch (error) { toast.error('Delete failed'); }
       finally { setLoading(false); }
     }
-    handleActionMenuClose();
   };
 
   const handleBulkDelete = async () => {
@@ -238,7 +243,9 @@ const Providers = () => {
       }
       toast.success('Successfully deleted selected providers.');
       setSelectionModel([]);
-      getData();
+      const deletedIds = new Set(selectedProviders.map((p) => p._id));
+      setData((prev) => prev.filter((item) => !deletedIds.has(item._id)));
+      setFilteredData((prev) => prev.filter((item) => !deletedIds.has(item._id)));
     } catch (error) { toast.error('Bulk delete failed.'); }
     finally { setLoading(false); }
   };
@@ -272,7 +279,7 @@ const Providers = () => {
     setLoading(true);
     try {
       const res = await axios.post(URLS.GetProviderStatus, { type: '', childcategoryId: selectedCategoryId }, { headers: { Authorization: `Bearer ${token}` } });
-      const providers = res.data.activeproviders || [];
+      const providers = (res.data.activeproviders || []).filter((item) => item.status !== 'blocked');
       setData(providers.sort((a, b) => new Date(b.logCreatedDate || 0) - new Date(a.logCreatedDate || 0)));
     } catch (error) { toast.error('Failed to fetch providers'); }
     finally { setLoading(false); }
@@ -281,7 +288,15 @@ const Providers = () => {
   useEffect(() => { getData(); }, [selectedCategoryId]);
   useEffect(() => {
     if (search === '') setFilteredData(data);
-    else setFilteredData(data.filter((item) => `${item.firstName} ${item.lastName}`.toLowerCase().includes(search.toLowerCase())));
+    else {
+      const q = search.toLowerCase();
+      setFilteredData(data.filter((item) => {
+        const name = `${item.firstName || ''} ${item.lastName || ''}`.toLowerCase();
+        const businessName = `${item.business_name || ''}`.toLowerCase();
+        const phone = `${item.phone || ''}`.toLowerCase();
+        return name.includes(q) || businessName.includes(q) || phone.includes(q);
+      }));
+    }
   }, [data, search]);
 
   const handleUpdatePopUp = (row) => {
@@ -320,8 +335,28 @@ const Providers = () => {
         minWidth: 200,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={2} height="100%">
-            <Avatar src={URLS.FileBase + params.row.image} sx={{ width: 40, height: 40 }} />
-            <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>{`${params.row.firstName} ${params.row.lastName}`}</Typography>
+            <Avatar src={getEncodedImageUrl(params.row.image || params.row.logo)} sx={{ width: 40, height: 40 }} />
+            <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 600, lineHeight: 1.2 }}>
+                {`${params.row.firstName || ''} ${params.row.lastName || ''}`.trim() || 'N/A'}
+              </Typography>
+              {params.row.business_name && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontSize: '0.7rem',
+                    lineHeight: 1.2,
+                    color: 'text.secondary',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    maxWidth: 220,
+                  }}
+                >
+                  {params.row.business_name}
+                </Typography>
+              )}
+            </Box>
           </Box>
         ),
       },
@@ -336,13 +371,15 @@ const Providers = () => {
         ),
       },
       {
-        field: 'email',
-        headerName: 'Email',
+        field: 'categoryName',
+        headerName: 'Category Name',
         flex: 1.2,
         minWidth: 180,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" height="100%">
-            <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>{params.row.email}</Typography>
+            <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
+              {params.row.categoryName || params.row.childcategoryName || 'N/A'}
+            </Typography>
           </Box>
         ),
       },
@@ -438,7 +475,7 @@ const Providers = () => {
           <Box display="flex" justifyContent="space-between" alignItems="center" p={2} flexWrap="wrap" gap={2}>
             <Typography variant="h6">Service Provider List</Typography>
             <Box display="flex" gap={2} alignItems="center">
-              <TextField size="small" placeholder="Search by name" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <TextField size="small" placeholder="Search by name, business name or mobile" value={search} onChange={(e) => setSearch(e.target.value)} />
               {(rolesAndPermission.all_providers_edit || rolesAndPermission.accessAll) && (
                 <Button variant="outlined" disabled={selectionModel.length === 0} onClick={handleBulkStatusUpdate} startIcon={<IconAnalyze size={18} />}>
                   Status ({selectionModel.length})
@@ -498,7 +535,7 @@ const Providers = () => {
         {(rolesAndPermission.all_providers_edit || rolesAndPermission.accessAll) && (
           <MenuItem onClick={() => handleUpdatePopUp(selectedRow)}>
             <ListItemIcon><IconAnalyze size={18} color={theme.palette.info.main} /></ListItemIcon>
-            <ListItemText>Analyze</ListItemText>
+            <ListItemText>Change Status</ListItemText>
           </MenuItem>
         )}
         {(rolesAndPermission.all_providers_edit || rolesAndPermission.accessAll) && (

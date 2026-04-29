@@ -8,7 +8,7 @@ import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { Button, styled } from '@mui/material';
+import { Button, CircularProgress, styled } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 import { URLS } from '../../Url';
@@ -803,7 +803,8 @@ const DemandCategory = () => {
   const theme = useTheme();
   const [data, setData] = useState([]);
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [tableLoading, setTableLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState(false);
   const [editData, setEditData] = useState(null);
   const [filteredData, setFilteredData] = useState([]);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -826,12 +827,12 @@ const DemandCategory = () => {
   };
 
   const getZone = () => {
-    setLoading(true);
+    setTableLoading(true);
     axios
       .post(URLS.GetZones, {}, { headers: { Authorization: `Bearer ${token}` } })
       .then((res) => SetZone(res.data.zones || []))
       .catch(() => toast.error('Failed to fetch Zones'))
-      .finally(() => setLoading(false));
+      .finally(() => setTableLoading(false));
   };
 
   useEffect(() => {
@@ -865,7 +866,7 @@ const DemandCategory = () => {
       toast.error('Authentication token missing. Please log in.');
       return;
     }
-    setLoading(true);
+    setActionLoading(true);
     try {
       const config = { headers: { Authorization: `Bearer ${token}` } };
       let res;
@@ -883,7 +884,7 @@ const DemandCategory = () => {
       const message = error.response?.data?.message || 'An error occurred';
       toast.error(message);
     } finally {
-      setLoading(false);
+      setActionLoading(false);
     }
   };
 
@@ -893,7 +894,7 @@ const DemandCategory = () => {
       return;
     }
     if (window.confirm('Do you really want to delete this category?')) {
-      setLoading(true);
+      setActionLoading(true);
       try {
         const res = await axios.delete(`${URLS.DeletOnDemandSubCategory}/${data._id}`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -906,7 +907,7 @@ const DemandCategory = () => {
         const message = error.response?.data?.message || 'An error occurred';
         toast.error(message);
       } finally {
-        setLoading(false);
+        setActionLoading(false);
       }
     }
   };
@@ -916,7 +917,7 @@ const DemandCategory = () => {
       toast.error('Authentication token missing. Please log in.');
       return;
     }
-    setLoading(true);
+    setTableLoading(true);
     try {
       const res = await axios.post(
         URLS.GetOnDemandSubCategory,
@@ -928,7 +929,7 @@ const DemandCategory = () => {
       toast.error('Failed to fetch categories.');
       console.error('Failed to fetch categories:', error);
     } finally {
-      setLoading(false);
+      setTableLoading(false);
     }
   };
 
@@ -1041,8 +1042,11 @@ const DemandCategory = () => {
         <Button
           variant="text"
           size="small"
-          onClick={() => handleEditPopUp(params.row)}
-          disabled={loading}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleEditPopUp(params.row);
+          }}
+          disabled={actionLoading}
           sx={{
             padding: 0,
             px: 1.2,          // horizontal padding
@@ -1063,8 +1067,11 @@ const DemandCategory = () => {
         <Button
           variant="text"
           size="small"
-          onClick={() => handleDelete(params.row)}
-          disabled={loading}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDelete(params.row);
+          }}
+          disabled={actionLoading}
           sx={{
             padding: '15',
             minWidth: 'auto',
@@ -1073,6 +1080,7 @@ const DemandCategory = () => {
             color: 'error.main',
           
           }}
+          startIcon={actionLoading ? <CircularProgress size={14} color="inherit" /> : null}
         >
           Delete
         </Button>
@@ -1082,7 +1090,7 @@ const DemandCategory = () => {
 }
 ,
     ],
-    [loading],
+    [actionLoading],
   );
 
   const rows = useMemo(
@@ -1153,7 +1161,7 @@ const DemandCategory = () => {
                   variant="contained"
                   color="primary"
                   onClick={handleAddPopUp}
-                  disabled={loading}
+                  disabled={tableLoading || actionLoading}
                   startIcon={<IconPlus size={20} />}
                   aria-label="Create On Demand Sub Category"
                 >
@@ -1171,7 +1179,7 @@ const DemandCategory = () => {
             <DataGrid
               rows={rows}
               columns={columns}
-              loading={loading}
+              loading={tableLoading}
               pageSize={5}
               rowsPerPageOptions={[5, 10, 20]}
               disableRowSelectionOnClick

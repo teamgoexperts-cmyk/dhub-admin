@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import CustomTextField from '../../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../../components/forms/theme-elements/CustomFormLabel';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
@@ -725,7 +725,7 @@ useEffect(() => {
                   />
                   {userDetails && (
                     <Typography variant="caption" color="success.main">
-                      Ã¢Å“â€œ User details loaded from existing records
+                      ÃƒÂ¢Ã…â€œÃ¢â‚¬Å“ User details loaded from existing records
                     </Typography>
                   )}
                 </Grid>
@@ -1178,7 +1178,7 @@ useEffect(() => {
                           <TableRow>
                             <TableCell>Select</TableCell>
                             <TableCell>Title</TableCell>
-                            <TableCell>Price (Ã¢â€šÂ¹)</TableCell>
+                            <TableCell>Price (ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹)</TableCell>
                           </TableRow>
                         </TableHead>
                         <TableBody>
@@ -1194,7 +1194,7 @@ useEffect(() => {
                               </TableCell>
                               <TableCell>{rateCard.rateCardTitle}</TableCell>
                               <TableCell>
-                                Ã¢â€šÂ¹{Number(rateCard.rateCardPrice).toLocaleString('en-IN')}
+                                ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹{Number(rateCard.rateCardPrice).toLocaleString('en-IN')}
                               </TableCell>
                             </TableRow>
                           ))}
@@ -1207,7 +1207,7 @@ useEffect(() => {
                 <Grid item xs={12} md={6}>
                   <CustomFormLabel>Total Amount</CustomFormLabel>
                   <TextField
-                    value={`Ã¢â€šÂ¹${serviceForm.totalAmount.toLocaleString('en-IN')}`}
+                    value={`ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${serviceForm.totalAmount.toLocaleString('en-IN')}`}
                     fullWidth
                     disabled
                     variant="outlined"
@@ -2162,7 +2162,7 @@ export default AddCrmBooking;
 //                   />
 //                   {userDetails && (
 //                     <Typography variant="caption" color="success.main" sx={{ mt: 0.5, display: 'block' }}>
-//                       Ã¢Å“â€œ User details loaded from existing records
+//                       ÃƒÂ¢Ã…â€œÃ¢â‚¬Å“ User details loaded from existing records
 //                     </Typography>
 //                   )}
 //                 </Grid>
@@ -2470,7 +2470,7 @@ export default AddCrmBooking;
 //                   <Grid item xs={12}>
 //                     <Card variant="outlined" sx={{ bgcolor: 'success.lighter', p: 2 }}>
 //                       <Typography variant="body2" color="success.main" fontWeight="bold">
-//                         Ã¢Å“â€œ Service Zone Detected: {zones.name || zones._id}
+//                         ÃƒÂ¢Ã…â€œÃ¢â‚¬Å“ Service Zone Detected: {zones.name || zones._id}
 //                       </Typography>
 //                       <Typography variant="caption" color="textSecondary">
 //                         Services will be available based on this zone
@@ -2490,7 +2490,7 @@ export default AddCrmBooking;
 //                     }}
 //                     size="large"
 //                   >
-//                     Next: Service Details Ã¢â€ â€™
+//                     Next: Service Details ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
 //                   </Button>
 //                 </Grid>
 //               </Grid>
@@ -2763,7 +2763,7 @@ export default AddCrmBooking;
 //                               </TableCell>
 //                               <TableCell align="right">
 //                                 <Chip 
-//                                   label={`Ã¢â€šÂ¹${Number(rateCard.rateCardPrice).toLocaleString('en-IN')}`}
+//                                   label={`ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹${Number(rateCard.rateCardPrice).toLocaleString('en-IN')}`}
 //                                   color="primary"
 //                                   variant="outlined"
 //                                 />
@@ -2788,7 +2788,7 @@ export default AddCrmBooking;
 //                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
 //                         <Typography variant="h6">Total Amount:</Typography>
 //                         <Typography variant="h5" color="primary" fontWeight="bold">
-//                           Ã¢â€šÂ¹{serviceForm.totalAmount.toLocaleString('en-IN')}
+//                           ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¹{serviceForm.totalAmount.toLocaleString('en-IN')}
 //                         </Typography>
 //                       </Box>
 //                       <Typography variant="caption" color="textSecondary">
@@ -2822,7 +2822,7 @@ export default AddCrmBooking;
 //                       onClick={() => setActiveTab(0)}
 //                       size="large"
 //                     >
-//                       Ã¢â€ Â Back to Customer Details
+//                       ÃƒÂ¢Ã¢â‚¬Â Ã‚Â Back to Customer Details
 //                     </Button>
 
 //                     <Button
@@ -2919,4 +2919,10 @@ export default AddCrmBooking;
 // };
 
 // export default AddCrmBooking;
+
+
+
+
+
+
 

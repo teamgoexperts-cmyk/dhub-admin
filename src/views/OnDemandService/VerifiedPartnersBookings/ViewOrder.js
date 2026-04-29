@@ -308,6 +308,39 @@ const ViewOrder = () => {
     fetchOrderData();
   }, [orderId, token]);
 
+  useEffect(() => {
+    const paymentStatus = String(orderData?.paymentStatus || '').toLowerCase();
+    const hasTransaction = Boolean(orderData?.paymentTransactionId);
+    const shouldPollPayment =
+      hasTransaction &&
+      !['paid', 'completed', 'failed', 'cancelled'].includes(paymentStatus);
+
+    if (!shouldPollPayment) {
+      return undefined;
+    }
+
+    const refreshNow = () => {
+      fetchOrderData();
+    };
+
+    const intervalId = window.setInterval(refreshNow, 10000);
+    const handleFocus = () => refreshNow();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshNow();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [orderId, token, orderData?.paymentStatus, orderData?.paymentTransactionId]);
+
   const handleBackClick = () => {
     navigate(-1);
   };

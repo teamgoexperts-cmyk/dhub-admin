@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
     Button,
     Box,
@@ -349,4 +349,10 @@ const ApplicationsManagement = () => {
 };
 
 export default ApplicationsManagement;
+
+
+
+
+
+
 

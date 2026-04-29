@@ -371,6 +371,25 @@ const Menuitems = [
   },
   {
     navlabel: true,
+    subheader: 'Admin Service Rates',
+    permission: 'Near_by_professionals',
+  },
+  {
+    id: uniqueId(),
+    title: 'Service Rates',
+    icon: IconClipboardData,
+    href: '/admin-service-rates',
+    permission: 'Near_by_professionals',
+  },
+  {
+    id: uniqueId(),
+    title: 'Prf Service Rates',
+    icon: IconClipboardData,
+    href: '/admin-professional-service-rates',
+    permission: 'Near_by_professionals',
+  },
+  {
+    navlabel: true,
     subheader: 'Platform Management',
   },
   {

@@ -44,9 +44,8 @@ const AddServiceForm = ({ onClose, onSubmit, Zone }) => {
   const theme = useTheme();
   const [form, setForm] = useState({
     name: '',
+    shortDescription: '',
     referalAmount: '',
-    commissionType: '',
-    adminCommission: '',
     storeNearByRadius: '',
     zoneId: [],
     additionalText: '',
@@ -61,7 +60,6 @@ const AddServiceForm = ({ onClose, onSubmit, Zone }) => {
     status: false,
     dineInfeature: false,
     productDetails: false,
-    adminCommissiontype: false,
   });
 
   const [file, setFile] = useState(null);
@@ -124,29 +122,17 @@ const AddServiceForm = ({ onClose, onSubmit, Zone }) => {
       toast.error('Banner is required for new services.');
       return;
     }
-    if (!form.referalAmount) {
-      toast.error('Referral amount is required.');
-      return;
-    }
-  
-    if (state.adminCommissiontype && (!form.commissionType || !form.adminCommission)) {
-      toast.error('Commission type and admin commission are required when enabled.');
-      return;
-    }
-
     const formData = new FormData();
     formData.append('name', form.name);
+    formData.append('shortDescription', form.shortDescription);
     formData.append('zoneId', JSON.stringify(form.zoneId));
     formData.append('flagType', form.flagType);
     formData.append('additionalText', form.additionalText);
     formData.append('referalAmount', form.referalAmount);
-    formData.append('commissionType', form.commissionType);
-    formData.append('adminCommission', form.adminCommission);
     formData.append('storeNearByRadius', form.storeNearByRadius);
     formData.append('status', state.status);
     formData.append('dineInfeature', state.dineInfeature);
     formData.append('productDetails', state.productDetails);
-    formData.append('adminCommissiontype', state.adminCommissiontype);
     formData.append('image', file);
     formData.append('bannerImage', file);
     onSubmit(formData);
@@ -177,6 +163,23 @@ const AddServiceForm = ({ onClose, onSubmit, Zone }) => {
               />
             </Grid>
 <Grid item xs={12} sm={6} md={3}>
+              <CustomFormLabel htmlFor="shortDescription">
+                Short Description
+              </CustomFormLabel>
+              <CustomTextField
+                id="shortDescription"
+                variant="outlined"
+                fullWidth
+                placeholder="Enter Short Description"
+                name="shortDescription"
+                value={form.shortDescription}
+                onChange={handleChange}
+                aria-label="Short Description"
+                multiline
+                minRows={2}
+              />
+            </Grid>
+<Grid item xs={12} sm={6} md={3}>
               <CustomFormLabel htmlFor="image" required>
                 Image
               </CustomFormLabel>
@@ -191,7 +194,22 @@ const AddServiceForm = ({ onClose, onSubmit, Zone }) => {
               {preview && (
                 <Box mt={1}>
                   <Typography variant="caption">Preview:</Typography>
-                  <Avatar src={preview} sx={{ width: 60, height: 60, mt: 1 }} />
+                  <Box
+                    component="img"
+                    src={preview}
+                    alt="Service preview"
+                    sx={{
+                      width: 96,
+                      height: 96,
+                      mt: 1,
+                      objectFit: 'contain',
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      bgcolor: 'background.paper',
+                      p: 0.5,
+                    }}
+                  />
                 </Box>
               )}
             </Grid>
@@ -210,27 +228,24 @@ const AddServiceForm = ({ onClose, onSubmit, Zone }) => {
               {preview1 && (
                 <Box mt={1}>
                   <Typography variant="caption">Preview:</Typography>
-                  <Avatar src={preview1} sx={{ width: 60, height: 60, mt: 1 }} />
+                  <Box
+                    component="img"
+                    src={preview1}
+                    alt="Banner preview"
+                    sx={{
+                      width: 96,
+                      height: 96,
+                      mt: 1,
+                      objectFit: 'contain',
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      bgcolor: 'background.paper',
+                      p: 0.5,
+                    }}
+                  />
                 </Box>
               )}
-            </Grid>
-<Grid item xs={12} sm={6} md={3}>
-              <CustomFormLabel htmlFor="referalAmount" required>
-                Referral Amount
-              </CustomFormLabel>
-              <CustomTextField
-                id="referalAmount"
-                variant="outlined"
-                fullWidth
-                type="number"
-                placeholder="Enter Referral Amount"
-                name="referalAmount"
-                value={form.referalAmount}
-                required
-                onChange={handleChange}
-                aria-label="Referral Amount"
-                inputProps={{ min: 0 }}
-              />
             </Grid>
 {/* <Grid item xs={12} sm={6} md={3}>
               <CustomFormLabel htmlFor="storeNearByRadius" required>
@@ -268,21 +283,6 @@ const AddServiceForm = ({ onClose, onSubmit, Zone }) => {
                 ))}
               </TextField>
             </Grid> */}
-<Grid item xs={12} sm={6} md={3}>
-
-              <CustomFormLabel htmlFor="additionalText">Admin Text</CustomFormLabel>
-              <CustomTextField
-                id="additionalText"
-                variant="outlined"
-                fullWidth
-                type="text"
-                placeholder="Enter Admin Text"
-                name="additionalText"
-                value={form.additionalText}
-                onChange={handleChange}
-                aria-label="Admin Text"
-              />
-            </Grid>
           </Grid>
           <Grid container spacing={2} sx={{ p: 2 }}>
 <Grid item xs={12} sm={6} md={3}>
@@ -330,61 +330,6 @@ const AddServiceForm = ({ onClose, onSubmit, Zone }) => {
                 label="Enable Product Detail"
               />
             </Grid>
-<Grid item xs={12} sm={6} md={3}>
-
-              <FormControlLabel
-                control={
-                  <CustomCheckbox
-                    checked={state.adminCommissiontype}
-                    onChange={handleChangeCheckBox}
-                    name="adminCommissiontype"
-                    color="primary"
-                    inputProps={{ 'aria-label': 'Enable Admin Commission' }}
-                  />
-                }
-                label="Enable Admin Commission"
-              />
-            </Grid>
-            {state.adminCommissiontype && (
-              <>
-                <Grid item xs={12} sm={4}>
-                  <CustomFormLabel htmlFor="commissionType" required>
-                    Commission Type
-                  </CustomFormLabel>
-                  <CustomSelect
-                    id="commissionType"
-                    fullWidth
-                    variant="outlined"
-                    name="commissionType"
-                    value={form.commissionType}
-                    required
-                    onChange={handleChange}
-                    aria-label="Commission Type"
-                  >
-                    <MenuItem value="Percentage">Percentage</MenuItem>
-                    <MenuItem value="Fixed">Fixed</MenuItem>
-                  </CustomSelect>
-                </Grid>
-                <Grid item xs={12} sm={4}>
-                  <CustomFormLabel htmlFor="adminCommission" required>
-                    Admin Commission
-                  </CustomFormLabel>
-                  <CustomTextField
-                    id="adminCommission"
-                    variant="outlined"
-                    fullWidth
-                    type="number"
-                    placeholder="Enter Admin Commission"
-                    name="adminCommission"
-                    value={form.adminCommission}
-                    required
-                    onChange={handleChange}
-                    aria-label="Admin Commission"
-                    inputProps={{ min: 0 }}
-                  />
-                </Grid>
-              </>
-            )}
           </Grid>
           <Divider sx={{ my: 2 }} />
           <Box
@@ -417,9 +362,8 @@ const EditServiceForm = ({ onClose, onSubmit, initialData, Zone }) => {
   const theme = useTheme();
   const [form, setForm] = useState({
     name: initialData?.name || '',
+    shortDescription: initialData?.shortDescription || '',
     referalAmount: initialData?.referalAmount || '',
-    commissionType: initialData?.commissionType || '',
-    adminCommission: initialData?.adminCommission || '',
     storeNearByRadius: initialData?.storeNearByRadius || '',
     zoneId: initialData?.zoneId || [],
 
@@ -431,7 +375,6 @@ const EditServiceForm = ({ onClose, onSubmit, initialData, Zone }) => {
     status: initialData?.status || false,
     dineInfeature: initialData?.dineInfeature || false,
     productDetails: initialData?.productDetails || false,
-    adminCommissiontype: initialData?.adminCommissiontype || false,
   });
 
   const [file, setFile] = useState(null);
@@ -489,30 +432,17 @@ const EditServiceForm = ({ onClose, onSubmit, initialData, Zone }) => {
       return;
     }
 
-    if (!form.referalAmount) {
-      toast.error('Referral amount is required.');
-      return;
-    }
-
-
-    if (state.adminCommissiontype && (!form.commissionType || !form.adminCommission)) {
-      toast.error('Commission type and admin commission are required when enabled.');
-      return;
-    }
-
     const formData = new FormData();
     formData.append('name', form.name);
+    formData.append('shortDescription', form.shortDescription);
     formData.append('zoneId', JSON.stringify(form.zoneId));
     formData.append('additionalText', form.additionalText);
     formData.append('flagType', form.flagType);
     formData.append('referalAmount', form.referalAmount);
-    formData.append('commissionType', form.commissionType);
-    formData.append('adminCommission', form.adminCommission);
     formData.append('storeNearByRadius', form.storeNearByRadius);
     formData.append('status', state.status);
     formData.append('dineInfeature', state.dineInfeature);
     formData.append('productDetails', state.productDetails);
-    formData.append('adminCommissiontype', state.adminCommissiontype);
     if (file) {
       formData.append('image', file);
     }
@@ -544,6 +474,23 @@ const EditServiceForm = ({ onClose, onSubmit, initialData, Zone }) => {
                 aria-label="Service Name"
               />
             </Grid>
+<Grid item xs={12} sm={6} md={3}>
+              <CustomFormLabel htmlFor="shortDescription">
+                Short Description
+              </CustomFormLabel>
+              <CustomTextField
+                id="shortDescription"
+                variant="outlined"
+                fullWidth
+                placeholder="Enter Short Description"
+                name="shortDescription"
+                value={form.shortDescription}
+                onChange={handleChange}
+                aria-label="Short Description"
+                multiline
+                minRows={2}
+              />
+            </Grid>
         <Grid item xs={12} sm={6} md={3}>
               <CustomFormLabel htmlFor="image">Image</CustomFormLabel>
               <CustomTextField
@@ -557,7 +504,22 @@ const EditServiceForm = ({ onClose, onSubmit, initialData, Zone }) => {
               {preview && (
                 <Box mt={1}>
                   <Typography variant="caption">Preview:</Typography>
-                  <Avatar src={preview} sx={{ width: 60, height: 60, mt: 1 }} />
+                  <Box
+                    component="img"
+                    src={preview}
+                    alt="Service preview"
+                    sx={{
+                      width: 96,
+                      height: 96,
+                      mt: 1,
+                      objectFit: 'contain',
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      bgcolor: 'background.paper',
+                      p: 0.5,
+                    }}
+                  />
                 </Box>
               )}
             </Grid>
@@ -576,27 +538,24 @@ const EditServiceForm = ({ onClose, onSubmit, initialData, Zone }) => {
               {preview1 && (
                 <Box mt={1}>
                   <Typography variant="caption">Preview:</Typography>
-                  <Avatar src={preview1} sx={{ width: 60, height: 60, mt: 1 }} />
+                  <Box
+                    component="img"
+                    src={preview1}
+                    alt="Banner preview"
+                    sx={{
+                      width: 96,
+                      height: 96,
+                      mt: 1,
+                      objectFit: 'contain',
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      bgcolor: 'background.paper',
+                      p: 0.5,
+                    }}
+                  />
                 </Box>
               )}
-            </Grid>
-       <Grid item xs={12} sm={6} md={3}>
-              <CustomFormLabel htmlFor="referalAmount" required>
-                Referral Amount
-              </CustomFormLabel>
-              <CustomTextField
-                id="referalAmount"
-                variant="outlined"
-                fullWidth
-                type="number"
-                placeholder="Enter Referral Amount"
-                name="referalAmount"
-                value={form.referalAmount}
-                required
-                onChange={handleChange}
-                aria-label="Referral Amount"
-                inputProps={{ min: 0 }}
-              />
             </Grid>
     {/* <Grid item xs={12} sm={6} md={3}>
               <CustomFormLabel htmlFor="storeNearByRadius" required>
@@ -634,20 +593,6 @@ const EditServiceForm = ({ onClose, onSubmit, initialData, Zone }) => {
                 ))}
               </TextField>
             </Grid> */}
-   <Grid item xs={6} sm={6} md={3}>
-              <CustomFormLabel htmlFor="additionalText">Admin Text</CustomFormLabel>
-              <CustomTextField
-                id="additionalText"
-                variant="outlined"
-                fullWidth
-                type="text"
-                placeholder="Enter Admin Text"
-                name="additionalText"
-                value={form.additionalText}
-                onChange={handleChange}
-                aria-label="Admin Text"
-              />
-            </Grid>
           </Grid>
           <Grid container spacing={2} sx={{ p: 2 }}>
    <Grid item xs={12} sm={6} md={3}>
@@ -693,62 +638,6 @@ const EditServiceForm = ({ onClose, onSubmit, initialData, Zone }) => {
                 label="Enable Product Detail"
               />
             </Grid> */}
-       <Grid item xs={12} sm={6} md={3}>
-              <FormControlLabel
-                control={
-                  <CustomCheckbox
-                    checked={state.adminCommissiontype}
-                    onChange={handleChangeCheckBox}
-                    name="adminCommissiontype"
-                    color="primary"
-                    inputProps={{ 'aria-label': 'Enable Admin Commission' }}
-                  />
-                }
-                label="Enable Admin Commission"
-              />
-            </Grid>
-            {state.adminCommissiontype && (
-              <>
-        <Grid item xs={12} sm={6} md={3}>
-
-                  <CustomFormLabel htmlFor="commissionType" required>
-                    Commission Type
-                  </CustomFormLabel>
-                  <CustomSelect
-                    id="commissionType"
-                    fullWidth
-                    variant="outlined"
-                    name="commissionType"
-                    value={form.commissionType}
-                    required
-                    onChange={handleChange}
-                    aria-label="Commission Type"
-                  >
-                    <MenuItem value="Percentage">Percentage</MenuItem>
-                    <MenuItem value="Fixed">Fixed</MenuItem>
-                  </CustomSelect>
-                </Grid>
-   <Grid item xs={12} sm={6} md={3}>
-
-                  <CustomFormLabel htmlFor="adminCommission" required>
-                    Admin Commission
-                  </CustomFormLabel>
-                  <CustomTextField
-                    id="adminCommission"
-                    variant="outlined"
-                    fullWidth
-                    type="number"
-                    placeholder="Enter Admin Commission"
-                    name="adminCommission"
-                    value={form.adminCommission}
-                    required
-                    onChange={handleChange}
-                    aria-label="Admin Commission"
-                    inputProps={{ min: 0 }}
-                  />
-                </Grid>
-              </>
-            )}
           </Grid>
           <Divider sx={{ my: 2 }} />
           <Box
@@ -966,7 +855,6 @@ const Service = () => {
           </Box>
         ),
       },
-      { field: 'additionalText', headerName: 'Additional Text', flex: 1 },
       // { field: 'flagType', headerName: 'flag Type', flex: 1 },
       // { field: 'zoneName', headerName: 'Zones', flex: 1 },
       {

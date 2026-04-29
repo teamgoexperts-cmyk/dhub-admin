@@ -76,9 +76,8 @@ const SupportDashboard = () => {
             if (!token) return;
 
             try {
-                const res = await axios.post(
+                const res = await axios.get(
                     URLS.SupportTicketsSummary,
-                    {},
                     { headers: { Authorization: `Bearer ${token}` } }
                 );
                 if (res.data?.data) {

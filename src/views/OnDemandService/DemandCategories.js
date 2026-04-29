@@ -32,6 +32,7 @@ import {
 
 // Breadcrumb configuration
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'On Demand Category' }];
+const FIXED_SERVICE_ID = '683daaa8f261c1548bdf7442';
 
 // Styled Select component
 const CustomSelect = styled(Select)({
@@ -45,7 +46,6 @@ const AddCategoryForm = ({ onClose, onSubmit, serviceTypes, Zone }) => {
   const theme = useTheme();
   const [form, setForm] = useState({
     name: '',
-    serviceId: '',
     metaTitle: '',
     metaDescription: '',
     zoneId: [],
@@ -126,7 +126,7 @@ const AddCategoryForm = ({ onClose, onSubmit, serviceTypes, Zone }) => {
     formData.append('metaTitle', form.metaTitle);
     formData.append('metaDescription', form.metaDescription);
     formData.append('metakeywords', tags.join(','));
-    formData.append('serviceId', form.serviceId);
+    formData.append('serviceId', FIXED_SERVICE_ID);
     formData.append('isPublish', state.isPublish);
     if (file) {
       formData.append('image', file);
@@ -161,28 +161,6 @@ const AddCategoryForm = ({ onClose, onSubmit, serviceTypes, Zone }) => {
                 aria-label="Enter category name"
               />
             </Grid>
-            <Grid item xs={12} sm={6} md={3}>
-              <CustomFormLabel htmlFor="serviceId" required>
-                Service
-              </CustomFormLabel>
-              <CustomSelect
-                id="serviceId"
-                value={form.serviceId}
-                name="serviceId"
-                required
-                onChange={handleChange}
-                fullWidth
-                variant="outlined"
-                aria-label="Select service"
-              >
-                {serviceTypes.map((option) => (
-                  <MenuItem key={option._id} value={option._id}>
-                    {option.name}
-                  </MenuItem>
-                ))}
-              </CustomSelect>
-            </Grid>
-
             {/* <Grid item xs={12} sm={6} md={3}>
               <CustomFormLabel htmlFor="zoneId">Select Zone</CustomFormLabel>
               <TextField
@@ -420,7 +398,6 @@ const EditCategoryForm = ({ onClose, onSubmit, initialData, serviceTypes, Zone }
   const theme = useTheme();
   const [form, setForm] = useState({
     name: initialData?.name || '',
-    serviceId: initialData?.serviceId || '',
     metaTitle: initialData?.metaTitle || '',
     metaDescription: initialData?.metaDescription || '',
     zoneId: initialData?.zoneId || [],
@@ -504,7 +481,7 @@ const EditCategoryForm = ({ onClose, onSubmit, initialData, serviceTypes, Zone }
     const formData = new FormData();
     formData.append("name", form.name);
     formData.append("zoneId", JSON.stringify(form.zoneId));
-    formData.append("serviceId", form.serviceId);
+    formData.append("serviceId", FIXED_SERVICE_ID);
     formData.append("isPublish", state.isPublish);
     formData.append("metaTitle", form.metaTitle);
     formData.append("metaDescription", form.metaDescription);
@@ -543,27 +520,6 @@ const EditCategoryForm = ({ onClose, onSubmit, initialData, serviceTypes, Zone }
                 onChange={handleChange}
                 aria-label="Enter category name"
               />
-            </Grid>
-            <Grid item xs={12} sm={6} md={3}>
-              <CustomFormLabel htmlFor="serviceId" required>
-                Service
-              </CustomFormLabel>
-              <CustomSelect
-                id="serviceId"
-                value={form.serviceId}
-                name="serviceId"
-                required
-                onChange={handleChange}
-                fullWidth
-                variant="outlined"
-                aria-label="Select service"
-              >
-                {serviceTypes.map((option) => (
-                  <MenuItem key={option._id} value={option._id}>
-                    {option.name}
-                  </MenuItem>
-                ))}
-              </CustomSelect>
             </Grid>
             <Grid item xs={12} sm={6} md={3}>
               <CustomFormLabel htmlFor="image">Category Banner Image </CustomFormLabel>

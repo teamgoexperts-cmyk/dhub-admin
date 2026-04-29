@@ -1,0 +1,285 @@
+.ck.ck-editor {
+  width: 100%;
+  color: #e7fffb;
+}
+
+.ck.ck-editor__top {
+  display: block !important;
+}
+
+.ck.ck-editor__top .ck-sticky-panel__content > .ck-toolbar,
+.ck.ck-toolbar {
+  background: transparent !important;
+  border: 1px solid rgba(101, 219, 205, 0.16) !important;
+  border-bottom: none !important;
+  border-radius: 20px 20px 0 0 !important;
+  box-shadow: none !important;
+  padding: 10px 14px !important;
+  width: 100% !important;
+}
+
+.ck.ck-editor,
+.ck.ck-editor__main,
+.ck.ck-editor__top,
+.ck.ck-sticky-panel,
+.ck.ck-sticky-panel__content {
+  overflow: visible !important;
+}
+
+.ck.ck-toolbar__items {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+.ck.ck-toolbar .ck-toolbar__separator {
+  background: rgba(148, 163, 184, 0.35) !important;
+  width: 1px !important;
+  height: 20px !important;
+  margin: 0 8px !important;
+}
+
+.ck.ck-toolbar .ck-button,
+.ck.ck-toolbar .ck-dropdown__button {
+  display: inline-flex !important;
+  border-radius: 10px !important;
+  color: #e7fffb !important;
+  background: transparent !important;
+}
+
+.ck.ck-toolbar .ck-button:hover,
+.ck.ck-toolbar .ck-button.ck-on,
+.ck.ck-toolbar .ck-dropdown__button:hover,
+.ck.ck-toolbar .ck-dropdown__button.ck-on {
+  background: rgba(101, 219, 205, 0.12) !important;
+  color: #e7fffb !important;
+}
+
+.ck.ck-toolbar .ck-icon svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.ck.ck-toolbar .ck-button__label,
+.ck.ck-toolbar .ck-dropdown__button .ck-button__label {
+  white-space: nowrap !important;
+}
+
+.ck.ck-toolbar .ck-button:not(.ck-dropdown__button) .ck-button__label {
+  display: none !important;
+}
+
+.ck.ck-toolbar .ck-dropdown__button .ck-button__label {
+  display: inline !important;
+}
+
+.ck.ck-editor__main > .ck-editor__editable {
+  background: linear-gradient(180deg, #0d1e25 0%, #0b1820 100%) !important;
+  color: #e7fffb !important;
+  border: 1px solid rgba(101, 219, 205, 0.18) !important;
+  border-top: none !important;
+  border-radius: 0 0 20px 20px !important;
+  min-height: 420px !important;
+  padding: 24px !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.20) !important;
+}
+
+.ck.ck-editor__main > .ck-editor__editable.ck-focused {
+  border-color: rgba(34, 197, 94, 0.22) !important;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.10), 0 18px 40px rgba(0, 0, 0, 0.20) !important;
+}
+
+.ck-dropdown__panel,
+.ck-balloon-panel {
+  background: #102832 !important;
+  border: 1px solid rgba(101, 219, 205, 0.18) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.32) !important;
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+  --ck-color-list-button-on-text: #e7fffb;
+  --ck-color-list-button-hover-background: rgba(101, 219, 205, 0.16);
+  --ck-color-list-button-on-background: rgba(101, 219, 205, 0.22);
+  --ck-color-list-button-on-background-focus: rgba(101, 219, 205, 0.28);
+  --ck-color-input-text: #e7fffb;
+}
+
+.ck-dropdown__panel .ck-dropdown__panel__content,
+.ck-dropdown__panel .ck-list,
+.ck-dropdown__panel .ck-list__items,
+.ck-dropdown__panel .ck-list__item,
+.ck-dropdown__panel .ck-list__item-button,
+.ck-dropdown__panel .ck-heading-dropdown__panel,
+.ck-dropdown__panel .ck-heading-dropdown__panel .ck-list,
+.ck-balloon-panel .ck-dropdown__panel__content,
+.ck-balloon-panel .ck-list,
+.ck-balloon-panel .ck-list__items,
+.ck-balloon-panel .ck-list__item,
+.ck-balloon-panel .ck-list__item-button,
+.ck-balloon-panel .ck-heading-dropdown__panel,
+.ck-balloon-panel .ck-heading-dropdown__panel .ck-list {
+  background: #102832 !important;
+  color: #e7fffb !important;
+}
+
+.ck-dropdown__panel .ck-dropdown__panel__content,
+.ck-dropdown__panel .ck-list,
+.ck-dropdown__panel .ck-list__items,
+.ck-balloon-panel .ck-dropdown__panel__content,
+.ck-balloon-panel .ck-list,
+.ck-balloon-panel .ck-list__items {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.ck-dropdown__panel .ck-list,
+.ck-balloon-panel .ck-list {
+  border-radius: inherit !important;
+}
+
+.ck-body-wrapper,
+.ck-balloon-rotator,
+.ck-balloon-panel_visible {
+  z-index: 9999 !important;
+}
+
+.ck-list__item .ck-button {
+  color: #e7fffb !important;
+}
+
+.ck-dropdown__panel .ck-button,
+.ck-dropdown__panel .ck-button__label,
+.ck-dropdown__panel .ck-input,
+.ck-dropdown__panel .ck-input__label,
+.ck-dropdown__panel .ck-input-text,
+.ck-dropdown__panel .ck-labeled-field-view__status,
+.ck-dropdown__panel .ck-list__item .ck-button,
+.ck-dropdown__panel .ck-list__item .ck-button__label,
+.ck-dropdown__panel .ck-list__item .ck-button .ck-button__label,
+.ck-dropdown__panel .ck-dropdown__panel__content .ck-button__label,
+.ck-dropdown__panel .ck-heading-dropdown__panel .ck-list__item .ck-button,
+.ck-dropdown__panel .ck-heading-dropdown__panel .ck-list__item .ck-button__label,
+.ck-balloon-panel .ck-button,
+.ck-balloon-panel .ck-button__label,
+.ck-balloon-panel .ck-input,
+.ck-balloon-panel .ck-input__label,
+.ck-balloon-panel .ck-input-text,
+.ck-balloon-panel .ck-labeled-field-view__status,
+.ck-balloon-panel .ck-list__item .ck-button,
+.ck-balloon-panel .ck-list__item .ck-button__label,
+.ck-balloon-panel .ck-list__item .ck-button .ck-button__label,
+.ck-balloon-panel .ck-dropdown__panel__content .ck-button__label,
+.ck-balloon-panel .ck-heading-dropdown__panel .ck-list__item .ck-button,
+.ck-balloon-panel .ck-heading-dropdown__panel .ck-list__item .ck-button__label {
+  color: #e7fffb !important;
+}
+
+.ck-dropdown__panel .ck-list__item > .ck-button,
+.ck-balloon-panel .ck-list__item > .ck-button,
+.ck-dropdown__panel .ck-heading-dropdown__panel .ck-list__item > .ck-button,
+.ck-balloon-panel .ck-heading-dropdown__panel .ck-list__item > .ck-button {
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  min-height: 44px !important;
+}
+
+.ck-dropdown__panel .ck-list__item > .ck-button > .ck-button__label,
+.ck-balloon-panel .ck-list__item > .ck-button > .ck-button__label,
+.ck-dropdown__panel .ck-heading-dropdown__panel .ck-list__item > .ck-button > .ck-button__label,
+.ck-balloon-panel .ck-heading-dropdown__panel .ck-list__item > .ck-button > .ck-button__label {
+  display: inline-flex !important;
+  align-items: center !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  margin-inline-start: 0 !important;
+  position: static !important;
+  transform: none !important;
+  font-size: 16px !important;
+  line-height: 1.4 !important;
+  color: #e7fffb !important;
+}
+
+.ck.ck-dropdown.ck-heading-dropdown .ck-dropdown__panel .ck-list__item > .ck-button {
+  position: relative !important;
+  color: #e7fffb !important;
+}
+
+/* Ensure labels in heading dropdown are visible and styled correctly */
+.ck.ck-dropdown.ck-heading-dropdown .ck-dropdown__panel .ck-list__item > .ck-button .ck-button__label {
+  display: inline-flex !important;
+  color: #e7fffb !important;
+  font-size: 15px !important;
+}
+
+.ck.ck-dropdown.ck-heading-dropdown .ck-dropdown__panel .ck-list__item > .ck-button .ck-button__label * {
+  color: inherit !important;
+}
+
+
+
+.ck-dropdown__panel .ck-input-text,
+.ck-dropdown__panel .ck-input,
+.ck-dropdown__panel .ck-form__header,
+.ck-dropdown__panel .ck-labeled-field-view__input-wrapper,
+.ck-dropdown__panel .ck-labeled-field-view {
+  background: rgba(9, 24, 31, 0.92) !important;
+  border-color: rgba(101, 219, 205, 0.22) !important;
+}
+
+.ck-dropdown__panel .ck-input-text::placeholder {
+  color: rgba(231, 255, 251, 0.6) !important;
+}
+
+.ck-dropdown__panel .ck-form,
+.ck-dropdown__panel .ck-form__header,
+.ck-dropdown__panel .ck-form__content,
+.ck-dropdown__panel .ck-find-and-replace-form,
+.ck-dropdown__panel .ck-search,
+.ck-dropdown__panel .ck-link-form,
+.ck-dropdown__panel .ck-table-form,
+.ck-balloon-panel .ck-form,
+.ck-balloon-panel .ck-form__header,
+.ck-balloon-panel .ck-form__content,
+.ck-balloon-panel .ck-find-and-replace-form,
+.ck-balloon-panel .ck-search,
+.ck-balloon-panel .ck-link-form,
+.ck-balloon-panel .ck-table-form {
+  background: #102832 !important;
+}
+
+.ck-dropdown__panel .ck-list__item,
+.ck-dropdown__panel .ck-list__item:hover,
+.ck-dropdown__panel .ck-list__item.ck-on,
+.ck-dropdown__panel .ck-list__item button,
+.ck-dropdown__panel .ck-list__item .ck-button,
+.ck-balloon-panel .ck-list__item,
+.ck-balloon-panel .ck-list__item:hover,
+.ck-balloon-panel .ck-list__item.ck-on,
+.ck-balloon-panel .ck-list__item button,
+.ck-balloon-panel .ck-list__item .ck-button {
+  background: transparent !important;
+}
+
+.ck-dropdown__panel .ck-form__header,
+.ck-balloon-panel .ck-form__header {
+  border-bottom: 1px solid rgba(101, 219, 205, 0.12) !important;
+}
+
+.ck-dropdown__panel .ck-input,
+.ck-dropdown__panel .ck-input-text,
+.ck-balloon-panel .ck-input,
+.ck-balloon-panel .ck-input-text {
+  background: rgba(9, 24, 31, 0.95) !important;
+  color: #e7fffb !important;
+  border-color: rgba(101, 219, 205, 0.22) !important;
+}
+
+.ck-dropdown__panel .ck-input:focus,
+.ck-dropdown__panel .ck-input-text:focus,
+.ck-balloon-panel .ck-input:focus,
+.ck-balloon-panel .ck-input-text:focus {
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12) !important;
+}

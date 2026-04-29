@@ -20,6 +20,7 @@ import { useTheme } from '@mui/material/styles';
 import PageContainer from 'src/components/container/PageContainer';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import { URLS } from 'src/Url';
+import { getEncodedImageUrl } from 'src/utils/imageHelper';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Deleted Service Providers' }];
 
@@ -61,8 +62,8 @@ const DeletedServiceProvider = () => {
     const q = search.toLowerCase();
     return data.filter((item) =>
       `${item.firstName || ''} ${item.lastName || ''}`.toLowerCase().includes(q) ||
-      `${item.phone || ''}`.toLowerCase().includes(q) ||
-      `${item.email || ''}`.toLowerCase().includes(q),
+      `${item.business_name || ''}`.toLowerCase().includes(q) ||
+      `${item.phone || ''}`.toLowerCase().includes(q),
     );
   }, [data, search]);
 
@@ -88,7 +89,7 @@ const DeletedServiceProvider = () => {
     if (!window.confirm('Are you sure you want to permanently delete this provider?')) return;
     if (!token) return;
     try {
-      await axios.delete(`${URLS.DeleteProvider}/${row._id}`, {
+      await axios.delete(`${URLS.DeleteProviderPermanent}/${row._id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       toast.success('Provider deleted permanently');
@@ -113,7 +114,7 @@ const DeletedServiceProvider = () => {
       resizable: false,
       renderCell: (params) => (
         <Box display="flex" alignItems="center" gap={1.5}>
-          <Avatar src={params.row.image ? `${URLS.FileBase}${params.row.image}` : ''} />
+          <Avatar src={getEncodedImageUrl(params.row.image || params.row.logo)} />
           <Typography variant="body2" sx={{ fontSize: '0.82rem' }}>
             {`${params.row.firstName || ''} ${params.row.lastName || ''}`.trim() || 'N/A'}
           </Typography>
@@ -132,47 +133,47 @@ const DeletedServiceProvider = () => {
       width: 250,
       resizable: false,
     },
-    {
-      field: 'deleted',
-      headerName: 'Status',
-      width: 130,
-      resizable: false,
-      renderCell: (params) => (
-        <Box
-          sx={{ 
-            backgroundColor: '#ff3333', 
-            color: 'white',
-            px: 2,
-            py: 0.5,
-            minWidth: '80px',
-            borderRadius: '4px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '0.8125rem',
-            fontWeight: 500,
-            gap: 1
-          }}
-        >
-          <IconTrash size={14} />
-          Delete
-        </Box>
-      ),
-    },
+    // {
+    //   field: 'deleted',
+    //   headerName: 'Status',
+    //   width: 130,
+    //   resizable: false,
+    //   renderCell: (params) => (
+    //     <Box
+    //       sx={{
+    //         backgroundColor: '#ff3333',
+    //         color: 'white',
+    //         px: 2,
+    //         py: 0.5,
+    //         minWidth: '80px',
+    //         borderRadius: '4px',
+    //         display: 'flex',
+    //         alignItems: 'center',
+    //         justifyContent: 'center',
+    //         fontSize: '0.8125rem',
+    //         fontWeight: 500,
+    //         gap: 1
+    //       }}
+    //     >
+    //       <IconTrash size={14} />
+    //       Delete
+    //     </Box>
+    //   ),
+    // },
     {
       field: 'action',
       headerName: 'Actions',
-      width: 250,
+      width: 390,
       resizable: false,
       sortable: false,
       renderCell: (params) => (
-        <Box display="flex" gap={1}>
+        <Box display="flex" gap={1} alignItems="center">
           {(rolesAndPermission.all_providers_view || rolesAndPermission.accessAll) && (
             <Button
               size="small"
               variant="contained"
               color="info"
-              sx={{ px: 2, py: 0.5, minWidth: '80px' }}
+              sx={{ px: 1.5, py: 0.5, minWidth: 0, fontSize: '0.75rem' }}
               startIcon={<IconEye size={14} />}
               onClick={() => handleView(params.row)}
             >
@@ -184,11 +185,23 @@ const DeletedServiceProvider = () => {
               size="small"
               color="success"
               variant="contained"
-              sx={{ px: 2, py: 0.5, minWidth: '80px' }}
+              sx={{ px: 1.5, py: 0.5, minWidth: 0, fontSize: '0.75rem' }}
               startIcon={<IconRestore size={14} />}
               onClick={() => handleRestore(params.row)}
             >
               Restore
+            </Button>
+          )}
+          {(rolesAndPermission.all_providers_delete || rolesAndPermission.accessAll) && (
+            <Button
+              size="small"
+              color="error"
+              variant="contained"
+              sx={{ px: 1.5, py: 0.5, minWidth: 0, fontSize: '0.75rem' }}
+              startIcon={<IconTrash size={14} />}
+              onClick={() => handleDelete(params.row)}
+            >
+              Delete Permanently
             </Button>
           )}
         </Box>
@@ -206,7 +219,7 @@ const DeletedServiceProvider = () => {
           <Typography variant="h6">Deleted Service Providers</Typography>
           <TextField
             size="small"
-            placeholder="Search providers..."
+            placeholder="Search by name, business name or mobile"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             InputProps={{ startAdornment: <IconSearch size={16} style={{ marginRight: 8 }} /> }}

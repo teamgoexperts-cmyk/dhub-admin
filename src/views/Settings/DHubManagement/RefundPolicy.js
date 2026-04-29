@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
     Button,
     Box,
@@ -40,6 +40,7 @@ const DHubRefundPolicy = () => {
     const [refundPolicy, setRefundPolicy] = useState('');
     const [status, setStatus] = useState('active');
     const [saving, setSaving] = useState(false);
+    const toolbarRef = useRef(null);
 
     const token = getAuthToken();
 
@@ -186,42 +187,83 @@ const DHubRefundPolicy = () => {
                                 </CustomFormLabel>
                                 <Box
                                     sx={{
-                                        position: 'relative',
-                                        zIndex: 2,
-                                        border: '1px solid',
-                                        borderColor: 'divider',
-                                        borderRadius: 1,
-                                        minHeight: '420px',
-                                        overflow: 'visible',
-                                        pointerEvents: 'auto',
-                                        bgcolor: 'background.paper',
-                                        cursor: 'text',
-                                        '& .ck-editor': {
+                                        mt: 1,
+                                        '& .ck-editor__main > .ck-editor__editable': {
                                             minHeight: '420px',
-                                            display: 'block',
+                                            borderTopLeftRadius: 0,
+                                            borderTopRightRadius: 0,
+                                            borderColor: '#d6dee8',
+                                            background: 'linear-gradient(180deg, #0f1e27 0%, #0b1720 100%)',
+                                            color: '#e7fffb',
+                                            padding: '24px',
                                         },
-                                        '& .ck-editor__main': {
-                                            minHeight: '360px',
-                                            overflow: 'visible',
+                                        '& .ck-toolbar': {
+                                            borderRadius: 0,
                                         },
-                                        '& .ck-editor__editable': {
-                                            minHeight: '360px !important',
-                                            cursor: 'text',
-                                            position: 'relative',
-                                            zIndex: 3,
+                                        '& .ck-toolbar .ck-toolbar__items .ck-button:not(.ck-dropdown__button) .ck-button__label': {
+                                            display: 'none !important',
                                         },
-                                        '& .ck-content': {
-                                            minHeight: '360px',
+                                        '& .ck-toolbar .ck-toolbar__items .ck-dropdown__button .ck-button__label': {
+                                            display: 'inline !important',
+                                        },
+                                        '& .ck-toolbar .ck-dropdown__panel .ck-button__label, & .ck-toolbar .ck-balloon-panel .ck-button__label': {
+                                            display: 'inline !important',
+                                            color: '#e7fffb !important',
+                                        },
+                                        '& .ck-toolbar .ck-dropdown__panel .ck-list__item .ck-button, & .ck-toolbar .ck-balloon-panel .ck-list__item .ck-button': {
+                                            display: 'flex !important',
+                                            alignItems: 'center !important',
+                                            gap: '10px !important',
+                                        },
+                                        '& .ck-toolbar .ck-dropdown__panel .ck-list__item .ck-button__label, & .ck-toolbar .ck-balloon-panel .ck-list__item .ck-button__label': {
+                                            display: 'inline-block !important',
+                                            visibility: 'visible !important',
+                                            opacity: '1 !important',
+                                            width: 'auto !important',
+                                            minWidth: 'max-content !important',
+                                            color: '#e7fffb !important',
                                         },
                                     }}
                                 >
+                                    <Box
+                                        ref={toolbarRef}
+                                        sx={{
+                                            minHeight: '60px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 0,
+                                            px: 1.25,
+                                            py: 0.75,
+                                            border: '1px solid rgba(101, 219, 205, 0.16)',
+                                            borderBottom: 'none',
+                                            borderRadius: '18px 18px 0 0',
+                                            background: 'linear-gradient(180deg, #102832 0%, #0c1b23 100%)',
+                                            color: '#e7fffb',
+                                            overflow: 'visible',
+                                            '& .ck-toolbar': {
+                                                border: 0,
+                                                boxShadow: 'none',
+                                                background: 'transparent !important',
+                                                color: '#e7fffb',
+                                            },
+                                            '& .ck-toolbar__items': {
+                                                flexWrap: 'wrap',
+                                            },
+                                            '& .ck-button, & .ck-dropdown__button, & .ck-button__label': {
+                                                color: '#e7fffb !important',
+                                            },
+                                        }}
+                                    />
                                     {loading ? (
                                         <Box
                                             sx={{
-                                                minHeight: 420,
+                                                minHeight: 400,
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
+                                                border: '1px solid',
+                                                borderColor: 'divider',
+                                                borderRadius: 1,
                                             }}
                                         >
                                             <CircularProgress />
@@ -231,6 +273,11 @@ const DHubRefundPolicy = () => {
                                             key={`refund-policy-${selectedApp}`}
                                             editor={CustomCKEditor}
                                             data={editorData}
+                                            onReady={(editor) => {
+                                                if (toolbarRef.current) {
+                                                    toolbarRef.current.replaceChildren(editor.ui.view.toolbar.element);
+                                                }
+                                            }}
                                             onChange={(event, editor) => {
                                                 const data = editor.getData() || '';
                                                 setRefundPolicy(data);
@@ -302,4 +349,10 @@ const DHubRefundPolicy = () => {
 };
 
 export default DHubRefundPolicy;
+
+
+
+
+
+
 

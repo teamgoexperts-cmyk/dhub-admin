@@ -1,10 +1,32 @@
-import { useMediaQuery, Box, Drawer, useTheme, Divider, Typography, Stack, TextField, InputAdornment } from '@mui/material';
+﻿import { useMediaQuery, Box, Drawer, useTheme, Divider, Typography, Stack, TextField, InputAdornment } from '@mui/material';
 import SidebarItems from './SidebarItems';
 import config from 'src/context/config';
 import { CustomizerContext } from 'src/context/CustomizerContext';
-import { useContext } from 'react';
-import Logos from '../../../../assets/images/logo.png';
+import { useContext, useState, useEffect } from 'react';
 import { IconSearch } from '@tabler/icons-react';
+import axios from 'axios';
+import { URLS } from 'src/Url';
+
+import defaultLogoSrc from '../../../../assets/images/logo.png';
+const defaultLogo = defaultLogoSrc;
+
+const normalizeLogoPath = (value) => {
+  if (!value) return null;
+
+  let cleanPath = String(value);
+
+  // Handle potential backslashes or absolute paths from backend
+  if (cleanPath.includes('uploads/')) {
+    cleanPath = cleanPath.substring(cleanPath.indexOf('uploads/'));
+  }
+
+  cleanPath = cleanPath.replace(/\\/g, '/').replace(/^\/+/, '');
+
+  return cleanPath
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+};
 
 const Sidebar = () => {
   const lgUp = useMediaQuery((theme) => theme.breakpoints.up('lg'));
@@ -17,6 +39,63 @@ const Sidebar = () => {
   const theme = useTheme();
   const toggleWidth =
     isCollapse == 'mini-sidebar' && !isSidebarHover ? MiniSidebarWidth : SidebarWidth;
+
+  const [logo, setLogo] = useState(defaultLogo);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const fetchLogo = async () => {
+      try {
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = user?.token;
+        if (!token) return;
+
+        const response = await axios.post(
+          URLS.GetGobalSettings,
+          {},
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+        const data = response.data?.policy;
+        if (data?.applicaionLogo) {
+          const encodedPath = normalizeLogoPath(data.applicaionLogo);
+          if (!encodedPath) return;
+
+          const candidateLogo = `https://api.doorstephub.com/${encodedPath}`;
+          const preloader = new Image();
+
+          preloader.onload = () => {
+            if (isActive) {
+              setLogo(candidateLogo);
+            }
+          };
+
+          preloader.onerror = () => {
+            if (isActive) {
+              setLogo(defaultLogo);
+            }
+          };
+
+          preloader.src = candidateLogo;
+        } else if (isActive) {
+          setLogo(defaultLogo);
+        }
+      } catch (error) {
+        console.error('Error fetching sidebar logo:', error);
+        if (isActive) {
+          setLogo(defaultLogo);
+        }
+      }
+    };
+
+    fetchLogo();
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const onHoverEnter = () => {
     if (isCollapse == 'mini-sidebar') {
@@ -100,28 +179,33 @@ const Sidebar = () => {
             >
               <Box
                 sx={{
-                px: 1.5,
-                py: 1.5,
-                borderRadius: 4,
-                border: '0',
-                background: 'transparent',
-                boxShadow: 'none',
-                mb: 1.25,
-              }}
-            >
+                  px: 1.5,
+                  py: 1.5,
+                  borderRadius: 4,
+                  border: '0',
+                  background: 'transparent',
+                  boxShadow: 'none',
+                  mb: 1.25,
+                }}
+              >
                 <Stack direction="row" alignItems="center" spacing={1.5}>
-                <Box
-                  component="img"
-                  src={Logos}
-                  alt="D-Hub logo"
-                  sx={{
-                    width: 72,
-                    height: 72,
-                    objectFit: 'contain',
-                    display: 'block',
-                    flexShrink: 0,
-                  }}
-                />
+                  <Box
+                    component="img"
+                    src={logo}
+                    alt="D-Hub logo"
+                    onError={(e) => {
+                      if (e.currentTarget.src !== defaultLogo) {
+                        e.currentTarget.src = defaultLogo;
+                      }
+                    }}
+                    sx={{
+                      width: 72,
+                      height: 72,
+                      objectFit: 'contain',
+                      display: 'block',
+                      flexShrink: 0,
+                    }}
+                  />
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography variant="subtitle1" fontWeight={800} sx={{ lineHeight: 1.05 }}>
                       D-Hub Admin
@@ -219,18 +303,23 @@ const Sidebar = () => {
           }}
         >
           <Stack direction="row" alignItems="center" spacing={1.5}>
-          <Box
-            component="img"
-            src={Logos}
-            alt="D-Hub logo"
-            sx={{
-              width: 72,
-              height: 72,
-              objectFit: 'contain',
-              display: 'block',
-              flexShrink: 0,
-            }}
-          />
+            <Box
+              component="img"
+              src={logo}
+              alt="D-Hub logo"
+              onError={(e) => {
+                if (e.currentTarget.src !== defaultLogo) {
+                  e.currentTarget.src = defaultLogo;
+                }
+              }}
+              sx={{
+                width: 72,
+                height: 72,
+                objectFit: 'contain',
+                display: 'block',
+                flexShrink: 0,
+              }}
+            />
             <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography variant="subtitle1" fontWeight={800} sx={{ lineHeight: 1.05 }}>
                 D-Hub Admin
@@ -269,3 +358,9 @@ const Sidebar = () => {
 };
 
 export default Sidebar;
+
+
+
+
+
+
