@@ -15,6 +15,8 @@ export const URLS = {
   ChangePassword: Url + 'v1/dhubApi/admin/auth/changepass',
   GetProfile: Url + 'v1/dhubApi/admin/auth/getadminprofile',
   UpdateProfile: Url + 'v1/dhubApi/admin/auth/editprofile',
+  GetFileMetadata: Url + 'v1/dhubApi/admin/media/file-metadata',
+  DownloadFile: Url + 'v1/dhubApi/admin/media/download',
 
   //Service
   AddService: Url + 'v1/dhubApi/admin/service/addservice',
@@ -49,6 +51,7 @@ export const URLS = {
   InActiveUsers: Url + 'v1/dhubApi/admin/vendor/deletevendor',
   UpdateUserStatus: Url + 'v1/dhubApi/admin/user/status',
   DeleteUser: Url + 'v1/dhubApi/admin/user/deleteuser',
+  ExportUsers: Url + 'v1/dhubApi/admin/user/exportusers',
 
   RestoreDeletedUser: Url + 'v1/dhubApi/admin/user/restore-user',
   IsDeleteUser: Url + 'v1/dhubApi/admin/user/isdelete',
@@ -70,10 +73,17 @@ export const URLS = {
   GetOneProvider: Url + 'v1/dhubApi/admin/provider/get-single-provider',
   UpdateProvider: Url + 'v1/dhubApi/admin/provider/editprovider',
   DeleteProvider: Url + 'v1/dhubApi/admin/provider/deleteprovider',
+  BulkDeleteProvider: Url + 'v1/dhubApi/admin/provider/bulk-deleteproviders',
   GetDeletedProviders: Url + 'v1/dhubApi/admin/provider/getdeletedproviders',
   RestoreProvider: Url + 'v1/dhubApi/admin/provider/restoreprovider',
   DeleteProviderPermanent: Url + 'v1/dhubApi/admin/provider/deleteprovider-permanent',
+  BulkDeleteProviderPermanent: Url + 'v1/dhubApi/admin/provider/bulk-deleteprovider-permanent',
+  DeletionRequestsGetAll: Url + 'v1/dhubApi/admin/deletion-requests/get-all',
+  ExportProviderDeletionRequests: Url + 'v1/dhubApi/admin/deletion-requests/export',
+  DeletionRequestApprove: Url + 'v1/dhubApi/admin/deletion-requests/approve',
+  DeletionRequestReject: Url + 'v1/dhubApi/admin/deletion-requests/reject',
   GetProviderStatus: Url + 'v1/dhubApi/admin/provider/getproviders',
+  ExportProviders: Url + 'v1/dhubApi/admin/provider/exportproviders',
   ProviderUserSendMail: Url + 'v1/dhubApi/admin/provider/getproviders',
   UpdateProviderStatus: Url + 'v1/dhubApi/admin/provider/update-status/',
   ProviderSendMail: Url + 'v1/dhubApi/admin/sendmailprovider',
@@ -141,6 +151,9 @@ export const URLS = {
   UpdateSupportTicket: (id) => Url + `v1/dhubApi/admin/adminsupport/ticket/${id}`,
   ReplySupportTicket: (id) => Url + `v1/dhubApi/admin/adminsupport/ticket/${id}/reply`,
   DeleteSupportTicket: (id) => Url + `v1/dhubApi/admin/adminsupport/ticket/${id}`,
+  SupportCaseCategories: Url + 'v1/dhubApi/admin/support-case-categories',
+  SupportCaseCategoryById: (id) => Url + `v1/dhubApi/admin/support-case-categories/${id}`,
+  SeedSupportCaseCategories: Url + 'v1/dhubApi/admin/support-case-categories/seed/run',
   ReferralDashboard: Url + 'v1/dhubApi/admin/referrals/dashboard',
   ReferralTracking: Url + 'v1/dhubApi/admin/referrals/tracking',
   ReferralSettings: Url + 'v1/dhubApi/admin/referrals/settings',
@@ -186,11 +199,31 @@ export const URLS = {
   EditFlavour: Url + 'v1/dhubApi/admin/flavour/editflavour/',
   DeleteFlavour: Url + 'v1/dhubApi/admin/flavour/deleteflavour/',
 
-  //Flavour
+  //Brands
   AddBrand: Url + 'v1/dhubApi/admin/brand/addbrand',
   GetBrands: Url + 'v1/dhubApi/admin/brand/getallbrands',
   EditBrand: Url + 'v1/dhubApi/admin/brand/editbrand/',
   DeleteBrand: Url + 'v1/dhubApi/admin/brand/deletebrand/',
+  BulkDeleteBrands: Url + 'v1/dhubApi/admin/brand/bulk-delete',
+  ExportBrands: Url + 'v1/dhubApi/admin/brand/export',
+
+  //Authorized Service
+  AddAuthorizedService: Url + 'v1/dhubApi/admin/authorized-service/addauthorizedservice',
+  GetAuthorizedServices: Url + 'v1/dhubApi/admin/authorized-service/getallauthorizedservices',
+  EditAuthorizedService: Url + 'v1/dhubApi/admin/authorized-service/editauthorizedservice/',
+  DeleteAuthorizedService: Url + 'v1/dhubApi/admin/authorized-service/deleteauthorizedservice/',
+  BulkDeleteAuthorizedServices: Url + 'v1/dhubApi/admin/authorized-service/bulk-delete',
+  ExportAuthorizedServices: Url + 'v1/dhubApi/admin/authorized-service/export',
+
+  //Autherised Bookings
+  GetAutherisedBookings: Url + 'v1/dhubApi/admin/autherised-booking/getall',
+  GetAutherisedBookingById: Url + 'v1/dhubApi/admin/autherised-booking/get/',
+  UpdateAutherisedBookingStatus: Url + 'v1/dhubApi/admin/autherised-booking/update-status/',
+  DeleteAutherisedBooking: Url + 'v1/dhubApi/admin/autherised-booking/delete/',
+  BulkDeleteAutherisedBookings: Url + 'v1/dhubApi/admin/autherised-booking/bulk-delete',
+  ExportAutherisedBookings: Url + 'v1/dhubApi/admin/autherised-booking/export',
+  GetAutherisedBookingProviders: Url + 'v1/dhubApi/admin/autherised-booking/get-assignable-providers',
+  AssignAutherisedBookingToProvider: Url + 'v1/dhubApi/admin/autherised-booking/assign-to-provider',
 
   //Units
   AddUnit: Url + 'v1/dhubApi/admin/unit/addunit',
@@ -237,23 +270,36 @@ export const URLS = {
   GetOrderById: (orderId) => Url + `v1/dhubApi/admin/orders/${orderId}`,
   GetServiceReviews: Url + 'v1/dhubApi/admin/orders/service-reviews',
   GetProfessionalProviders: Url + 'v1/dhubApi/admin/professional-providers/get-all-professional-providers',
+  ExportProfessionalProviders: Url + 'v1/dhubApi/admin/professional-providers/export-professional-providers',
+  BulkDeleteProfessionalProviders: Url + 'v1/dhubApi/admin/professional-providers/bulk-delete-professional-providers',
+  BulkPermanentDeleteProfessionalProviders: Url + 'v1/dhubApi/admin/professional-providers/bulk-permanent-delete-professional-providers',
   GetProfessionalCategoriesList: Url + 'v1/dhubApi/admin/professional-services-category/getallcategorys',
   GetProfessionalSubcategoriesList: Url + 'v1/dhubApi/admin/professional-services-subcategory/getallsubcategorys',
   GetProfessionalAmenitiesList: Url + 'v1/dhubApi/admin/professional-services-amenities/list',
+  ExportProfessionalCategories: Url + 'v1/dhubApi/admin/professional-services-category/export-categories',
+  BulkDeleteProfessionalCategories: Url + 'v1/dhubApi/admin/professional-services-category/bulk-delete-categories',
+  ExportProfessionalSubcategories: Url + 'v1/dhubApi/admin/professional-services-subcategory/export-subcategories',
+  BulkDeleteProfessionalSubcategories: Url + 'v1/dhubApi/admin/professional-services-subcategory/bulk-delete-subcategories',
+  ExportProfessionalAmenities: Url + 'v1/dhubApi/admin/professional-services-amenities/export',
+  BulkDeleteProfessionalAmenities: Url + 'v1/dhubApi/admin/professional-services-amenities/bulk-delete',
 
   //CRM Website Bookings
   GetCRMWebsiteBookings: Url + 'v1/dhubApi/admin/crm-website-bookings/get-all-crm-bookings',
+  ExportCRMWebsiteBookings: Url + 'v1/dhubApi/admin/crm-website-bookings/export-crm-bookings',
   UpdateCRMWebsiteBookingStatus: Url + 'v1/dhubApi/admin/crm-website-bookings/update-crm-booking-status',
   DeleteCRMWebsiteBooking: Url + 'v1/dhubApi/admin/crm-website-bookings/delete-crm-booking/',
   GetPotentialProvidersForWebsite: Url + 'v1/dhubApi/admin/crm-website-bookings/get-potential-providers',
   AssignWebsiteBookingToProvider: Url + 'v1/dhubApi/admin/crm-website-bookings/assign-to-provider',
   GetCRMWebsiteBookingById: Url + 'v1/dhubApi/admin/crm-website-bookings/get-crm-booking-by-id/',
   GetWebsiteLeads: Url + 'v1/dhubApi/app/website-leads/get-leads',
+  DeleteWebsiteLead: (id) => Url + `v1/dhubApi/app/website-leads/delete-lead/${id}`,
+  BulkDeleteWebsiteLeads: Url + 'v1/dhubApi/app/website-leads/bulk-delete',
 
   //Website Management
   GetWebsiteCities: Url + 'v1/dhubApi/admin/website-management/get-website-cities',
   AddWebsiteCity: Url + 'v1/dhubApi/admin/website-management/add-website-city',
   DeleteWebsiteCity: Url + 'v1/dhubApi/admin/website-management/delete-website-city/',
+  DeleteMultipleWebsiteCities: Url + 'v1/dhubApi/admin/website-management/delete-multiple-website-cities',
   SaveCityCategories: Url + 'v1/dhubApi/admin/website-management/save-city-categories',
   GetCityCategories: Url + 'v1/dhubApi/admin/website-management/get-city-categories/',
 
@@ -396,6 +442,7 @@ export const URLS = {
   //Gobal Settings
   GetGobalSettings: Url + 'v1/dhubApi/admin/globalsetting/getglobalsetting',
   EditGobalSettings: Url + 'v1/dhubApi/admin/globalsetting/updateglobalsettings',
+  UploadNotificationSound: Url + 'v1/dhubApi/admin/globalsetting/upload-sound',
 
 
   // banners
@@ -409,11 +456,18 @@ export const URLS = {
   GetFinanceOverview: Url + 'v1/dhubApi/admin/finance/overview',
   GetFinanceWalletLedger: Url + 'v1/dhubApi/admin/finance/wallet-ledger',
   GetAdminWalletLedger: Url + 'v1/dhubApi/admin/finance/admin-wallet-ledger',
+  GetGstWalletLedger: Url + 'v1/dhubApi/admin/finance/gst-wallet-ledger',
+  BulkDeleteGstWalletLedger: Url + 'v1/dhubApi/admin/finance/gst-wallet-ledger/bulk-delete',
   GetFinanceWithdrawals: Url + 'v1/dhubApi/admin/finance/withdrawals',
   UpdateFinanceWithdrawal: Url + 'v1/dhubApi/admin/finance/withdrawals/action',
+  BulkDeleteFinanceWithdrawals: Url + 'v1/dhubApi/admin/finance/withdrawals/bulk-delete',
   FinanceWalletAdjustment: Url + 'v1/dhubApi/admin/finance/wallet-adjustment',
   GetLegacyProviderWithdrawals: Url + 'v1/dhubApi/admin/provider-withdraw-requests',
   GetFinanceSubscriptions: Url + 'v1/dhubApi/admin/finance/subscriptions',
+  BulkDeleteFinanceSubscriptions: Url + 'v1/dhubApi/admin/finance/subscriptions/bulk-delete',
+  BulkDeleteWalletTransactions: Url + 'v1/dhubApi/admin/finance/wallet-ledger/bulk-delete',
+  BulkDeleteBookingPayments: Url + 'v1/dhubApi/admin/finance/booking-payments/bulk-delete',
+  BulkDeleteAdminWalletLedger: Url + 'v1/dhubApi/admin/finance/admin-wallet-ledger/bulk-delete',
   GetProviderSubscriptions: Url + 'v1/dhubApi/admin/get-provider-subscriptions',
 
   //Store lookups used by active payment/coupon pages
@@ -451,6 +505,9 @@ export const URLS = {
   GetDemandCategory: Url + 'v1/dhubApi/admin/ondemandcategory/getallondemandcategorys',
   EditDemandCategory: Url + 'v1/dhubApi/admin/ondemandcategory/editondemandcategory',
   DeleteDemandCategory: Url + 'v1/dhubApi/admin/ondemandcategory/deleteondemandcategory',
+  DeleteMultipleDemandCategories:
+    Url + 'v1/dhubApi/admin/ondemandcategory/deletemultipleondemandcategorys',
+  ExportDemandCategories: Url + 'v1/dhubApi/admin/ondemandcategory/exportondemandcategorys',
 
 
 
@@ -460,9 +517,15 @@ export const URLS = {
   GetOnDemandSubCategory: Url + 'v1/dhubApi/admin/ondemandsubcategory/getallondemandsubcategorys',
   EditOnDemandSubCategory: Url + 'v1/dhubApi/admin/ondemandsubcategory/editondemandsubcategory',
   DeletOnDemandSubCategory: Url + 'v1/dhubApi/admin/ondemandsubcategory/deleteondemandsubcategory',
+  DeleteMultipleOnDemandSubCategories:
+    Url + 'v1/dhubApi/admin/ondemandsubcategory/deletemultipleondemandsubcategorys',
+  ExportOnDemandSubCategories:
+    Url + 'v1/dhubApi/admin/ondemandsubcategory/exportondemandsubcategorys',
   GetOnDemandSubCategorybyCategory: Url + 'v1/dhubApi/admin/ondemandsubcategory/getsubcategory',
   GetOnDemandSubCategorybyCategoryMulti:
     Url + 'v1/dhubApi/admin/ondemandsubcategory/getsubcategoriesunderondemandcategoryid',
+  ToggleTrendingSubCategory: Url + 'v1/dhubApi/admin/ondemandsubcategory/toggleTrendingStatus/',
+  ToggleTrendingProvider: Url + 'v1/dhubApi/admin/provider/toggleTrendingStatus/',
 
   //OnDemandChildCategory
   AddOnDemandChildCategory: Url + 'v1/dhubApi/admin/ondemandchildcategory/addondemandchildcategory',
@@ -479,6 +542,7 @@ export const URLS = {
   GetOneOnDemandSevice: Url + 'v1/dhubApi/admin/ondemandservice/getondemandservicebyid',
   EditOnDemandSevice: Url + 'v1/dhubApi/admin/ondemandservice/editondemandservice',
   DeletOnDemandSevice: Url + 'v1/dhubApi/admin/ondemandservice/deleteondemandservice',
+  ExportOnDemandSevice: Url + 'v1/dhubApi/admin/ondemandservice/exportondemandservices',
 
 
   ///isfeatured

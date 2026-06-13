@@ -34,6 +34,8 @@ import {
   ListItemText,
   Card,
   InputAdornment,
+  Toolbar,
+  Stack,
 } from '@mui/material';
 import {
   IconMail,
@@ -47,6 +49,7 @@ import {
   IconSearch,
   IconEye,
   IconTrash,
+  IconDownload,
 } from '@tabler/icons-react';
 import { CKEditor } from '@ckeditor/ckeditor5-react';
 import CustomCKEditor from '../../components/theme-elements/CustomCKEditor';
@@ -68,10 +71,13 @@ const Users = () => {
   const theme = useTheme();
   const [data, setData] = useState([]);
   const [search, setSearch] = useState('');
+  const [selectedRowIds, setSelectedRowIds] = useState([]);
+  const [exporting, setExporting] = useState(false);
   const [isLoading, setIsLoading] = useState({
     fetch: false,
     submit: false,
     delete: false,
+    bulkDelete: false,
     mail: false,
   });
 
@@ -80,6 +86,7 @@ const Users = () => {
 
   const [openBlockModal, setOpenBlockModal] = useState(false);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
+  const [openBulkDeleteModal, setOpenBulkDeleteModal] = useState(false);
   const [openMailModal, setOpenMailModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
 
@@ -152,6 +159,10 @@ const Users = () => {
     setOpenDeleteModal(false);
   };
 
+  const handleBulkDeleteModalClose = () => {
+    setOpenBulkDeleteModal(false);
+  };
+
   const handleMailModalClose = () => {
     setOpenMailModal(false);
     setMailForm({ subject: '', messageHtml: '' });
@@ -196,6 +207,52 @@ const Users = () => {
         `${item.phone}`.toLowerCase().includes(search.toLowerCase()),
     );
   }, [data, search]);
+
+  const canDeleteUsers =
+    rolesAndPermission.users_delete === true || rolesAndPermission.accessAll === true;
+
+  const handleBulkDeleteClick = () => {
+    if (selectedRowIds.length === 0) {
+      toast.warning('Please select at least one user');
+      return;
+    }
+
+    setOpenBulkDeleteModal(true);
+  };
+
+  const handleRowSelectionChange = (newSelection) => {
+    setSelectedRowIds(newSelection);
+  };
+
+  const handleExportExcel = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const res = await axios.get(URLS.ExportUsers, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { type: 'active', searchQuery: search },
+        responseType: 'blob',
+      });
+
+      const blob = new Blob([res.data], { type: 'application/vnd.ms-excel' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `active-users-${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export users');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const handleBlockFormChange = (e) => {
     setBlockForm({ ...blockForm, [e.target.name]: e.target.value });
@@ -280,6 +337,52 @@ const Users = () => {
       toast.error(error.response?.data?.message || 'Failed to delete user');
     } finally {
       setIsLoading((prev) => ({ ...prev, delete: false }));
+    }
+  };
+
+  const handleBulkDeleteSubmit = async () => {
+    if (selectedRowIds.length === 0) {
+      toast.error('No users selected for deletion');
+      setOpenBulkDeleteModal(false);
+      return;
+    }
+
+    setIsLoading((prev) => ({ ...prev, bulkDelete: true }));
+
+    try {
+      const deletePromises = selectedRowIds.map((userId) =>
+        axios.put(
+          `${URLS.IsDeleteUser}/${userId}`,
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        ),
+      );
+
+      const responses = await Promise.allSettled(deletePromises);
+      const successCount = responses.filter(
+        (res) => res.status === 'fulfilled' && res.value?.data?.success,
+      ).length;
+      const failureCount = selectedRowIds.length - successCount;
+
+      if (successCount > 0) {
+        toast.success(`${successCount} user(s) deleted successfully`);
+      }
+      if (failureCount > 0) {
+        toast.error(`${failureCount} user(s) failed to delete`);
+      }
+
+      setOpenBulkDeleteModal(false);
+      setSelectedRowIds([]);
+      getData();
+    } catch (error) {
+      console.error('Error deleting users:', error);
+      toast.error(error.response?.data?.message || 'Failed to delete users');
+    } finally {
+      setIsLoading((prev) => ({ ...prev, bulkDelete: false }));
     }
   };
 
@@ -484,6 +587,16 @@ const Users = () => {
         >
           <Typography variant="h6">Active Users ({data.length})</Typography>
           <Box display="flex" gap={2} alignItems="center">
+            <Button
+              variant="outlined"
+              color="primary"
+              startIcon={<IconDownload size={18} />}
+              onClick={handleExportExcel}
+              disabled={exporting || isLoading.fetch}
+              sx={{ whiteSpace: 'nowrap' }}
+            >
+              {exporting ? 'Exporting...' : 'Export Excel'}
+            </Button>
             <TextField
               size="small"
               placeholder="Search users..."
@@ -501,6 +614,42 @@ const Users = () => {
             />
           </Box>
         </Box>
+
+        {selectedRowIds.length > 0 && (
+          <Box sx={{ px: 2, pb: 2 }}>
+            <Toolbar
+              sx={{
+                bgcolor: theme.palette.primary.light,
+                borderRadius: '8px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 2,
+                px: 2,
+                flexWrap: 'wrap',
+              }}
+            >
+              <Typography variant="subtitle1" fontWeight="bold">
+                {selectedRowIds.length} user(s) selected
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                {canDeleteUsers && (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    color="error"
+                    startIcon={<IconTrash size={18} />}
+                    onClick={handleBulkDeleteClick}
+                    disabled={isLoading.bulkDelete}
+                  >
+                    Delete Selected
+                  </Button>
+                )}
+              </Stack>
+            </Toolbar>
+          </Box>
+        )}
+
         <Divider />
         <CardContent>
           <Box sx={{ height: 'auto', width: '100%' }}>
@@ -511,6 +660,9 @@ const Users = () => {
               pageSizeOptions={[5, 10, 20]}
               paginationModel={paginationModel}
               onPaginationModelChange={setPaginationModel}
+              checkboxSelection={canDeleteUsers}
+              rowSelectionModel={selectedRowIds}
+              onRowSelectionModelChange={handleRowSelectionChange}
               disableRowSelectionOnClick
               autoHeight
               getRowId={(row) => row._id}
@@ -679,6 +831,49 @@ const Users = () => {
             startIcon={isLoading.delete ? <CircularProgress size={16} /> : <IconTrash size={16} />}
           >
             {isLoading.delete ? 'Deleting...' : 'Delete User'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Bulk Delete Users Modal */}
+      <Dialog
+        open={openBulkDeleteModal}
+        onClose={handleBulkDeleteModalClose}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Box display="flex" alignItems="center" gap={1}>
+            <IconTrash color={theme.palette.error.main} />
+            Delete Selected Users
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mt: 2 }}>
+            Are you sure you want to delete <strong>{selectedRowIds.length} user(s)</strong>?
+          </Typography>
+          <Typography variant="body2" color="error" sx={{ mt: 1 }}>
+            Selected users will be moved to the deleted users list.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 3 }}>
+          <Button
+            onClick={handleBulkDeleteModalClose}
+            variant="outlined"
+            disabled={isLoading.bulkDelete}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleBulkDeleteSubmit}
+            variant="contained"
+            color="error"
+            disabled={isLoading.bulkDelete}
+            startIcon={
+              isLoading.bulkDelete ? <CircularProgress size={16} /> : <IconTrash size={16} />
+            }
+          >
+            {isLoading.bulkDelete ? 'Deleting...' : `Delete ${selectedRowIds.length} User(s)`}
           </Button>
         </DialogActions>
       </Dialog>

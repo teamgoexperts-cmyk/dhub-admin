@@ -65,6 +65,7 @@ import { format } from 'date-fns';
 import URLS from '../../URLS';
 import { getMediaBaseUrl } from '../../config/apiEnv';
 import { granularPartnerStatuses } from './config/statusConfig';
+import PartnerTrackingMap from './components/PartnerTrackingMap';
 
 const OrderDetails = () => {
     const mediaBase = getMediaBaseUrl().replace(/\/$/, '');
@@ -73,6 +74,11 @@ const OrderDetails = () => {
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
     const [updatingStatus, setUpdatingStatus] = useState(false);
+    const [settings, setSettings] = useState(null);
+
+    // Tracking state
+    const [trackingOpen, setTrackingOpen] = useState(false);
+    const [mapApiKey, setMapApiKey] = useState('');
 
     // Dialog state for special statuses
     const [pendingStatusChange, setPendingStatusChange] = useState(null);
@@ -140,12 +146,24 @@ const OrderDetails = () => {
     const fetchOrderDetails = async () => {
         try {
             const token = JSON.parse(localStorage.getItem('user'))?.token;
-            const response = await axios.get(URLS.GetOrderById(id), {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const authHeaders = { Authorization: `Bearer ${token}` };
+            const orderRes = await axios.get(URLS.GetOrderById(id), { headers: authHeaders });
 
-            if (response.data.success) {
-                setOrder(response.data.data);
+            if (orderRes.data.success) {
+                setOrder(orderRes.data.data);
+            }
+
+            try {
+                const settingsRes = await axios.post(URLS.GetGobalSettings, {}, { headers: authHeaders });
+
+                if (settingsRes.data.success) {
+                    setSettings(settingsRes.data.policy);
+                    // Prioritize .env key if available, fallback to database settings
+                    const envKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+                    setMapApiKey(envKey || settingsRes.data.policy.googleMapapi?.trim());
+                }
+            } catch (settingsError) {
+                console.error('Error fetching global settings:', settingsError);
             }
         } catch (error) {
             console.error('Error fetching order details:', error);
@@ -173,7 +191,7 @@ const OrderDetails = () => {
             return;
         }
 
-        // No extra info needed ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â update directly
+        // No extra info needed — update directly
         await submitStatusChange(newStatus, {});
     };
 
@@ -784,6 +802,18 @@ const OrderDetails = () => {
                                                         <Typography variant="body2" color="#18c5bc" fontWeight="600">
                                                             {provider.providerRating || provider.rating || '5.0'} &#9733; Rating
                                                         </Typography>
+                                                        {['ontheway', 'reachedlocation'].includes(normalizedOrderStatus) && (
+                                                            <Button
+                                                                size="small"
+                                                                variant="contained"
+                                                                color="primary"
+                                                                startIcon={<IconMapPin size={16} />}
+                                                                sx={{ mt: 1, fontWeight: 'bold' }}
+                                                                onClick={() => setTrackingOpen(true)}
+                                                            >
+                                                                Live Track
+                                                            </Button>
+                                                        )}
                                                     </Box>
                                                 </Stack>
                                             ) : (
@@ -981,6 +1011,46 @@ const OrderDetails = () => {
                                                             <Typography variant="subtitle2" color="rgba(233, 255, 251, 0.72)">Txn ID:</Typography>
                                                             <Typography variant="subtitle2" fontWeight="700" sx={{ wordBreak: 'break-all', color: 'primary.main' }}>
                                                                 {orderData.paymentTransactionId || orderData.paymentId || 'N/A'}
+                                                            </Typography>
+                                                        </Stack>
+                                                    </Grid>
+                                                    <Grid item xs={12} md={4}>
+                                                        <Stack direction="row" spacing={1} alignItems="center">
+                                                            <Typography variant="subtitle2" color="rgba(233, 255, 251, 0.72)">Gateway:</Typography>
+                                                            <Typography variant="subtitle2" fontWeight="700" sx={{ textTransform: 'uppercase' }}>
+                                                                {orderData.paymentGateway || 'N/A'}
+                                                            </Typography>
+                                                        </Stack>
+                                                    </Grid>
+                                                    <Grid item xs={12} md={4}>
+                                                        <Stack direction="row" spacing={1} alignItems="center">
+                                                            <Typography variant="subtitle2" color="rgba(233, 255, 251, 0.72)">Gateway ID:</Typography>
+                                                            <Typography variant="subtitle2" fontWeight="700" sx={{ wordBreak: 'break-all', color: 'primary.main' }}>
+                                                                {orderData.gatewayPaymentId || 'N/A'}
+                                                            </Typography>
+                                                        </Stack>
+                                                    </Grid>
+                                                    <Grid item xs={12} md={4}>
+                                                        <Stack direction="row" spacing={1} alignItems="center">
+                                                            <Typography variant="subtitle2" color="rgba(233, 255, 251, 0.72)">Gateway Txn ID:</Typography>
+                                                            <Typography variant="subtitle2" fontWeight="700" sx={{ wordBreak: 'break-all', color: 'primary.main' }}>
+                                                                {orderData.gatewayTransactionId || 'N/A'}
+                                                            </Typography>
+                                                        </Stack>
+                                                    </Grid>
+                                                    <Grid item xs={12} md={4}>
+                                                        <Stack direction="row" spacing={1} alignItems="center">
+                                                            <Typography variant="subtitle2" color="rgba(233, 255, 251, 0.72)">Bank Ref No:</Typography>
+                                                            <Typography variant="subtitle2" fontWeight="700" sx={{ wordBreak: 'break-all', color: 'primary.main' }}>
+                                                                {orderData.gatewayBankRefNumber || 'N/A'}
+                                                            </Typography>
+                                                        </Stack>
+                                                    </Grid>
+                                                    <Grid item xs={12} md={4}>
+                                                        <Stack direction="row" spacing={1} alignItems="center">
+                                                            <Typography variant="subtitle2" color="rgba(233, 255, 251, 0.72)">Gateway Mode:</Typography>
+                                                            <Typography variant="subtitle2" fontWeight="700">
+                                                                {orderData.gatewayPaymentMode || 'N/A'}
                                                             </Typography>
                                                         </Stack>
                                                     </Grid>
@@ -1333,6 +1403,13 @@ const OrderDetails = () => {
                                 {statusHistory.length > 0 ? (
                                     <Timeline sx={{ [`& .MuiTimelineItem-root:before`]: { flex: 0, padding: 0 } }}>
                                         {statusHistory.slice().reverse().map((item, index) => {
+                                            // Statuses eligible for tracking map view
+                                            const trackableStatuses = [
+                                                'reachedlocation', 'ontheway', 'workinprogress',
+                                                'workiscompleted', 'completed', 'workiscomplete',
+                                                'paymentrequested', 'paymentreceived',
+                                            ];
+                                            const isTrackable = trackableStatuses.includes((item.status || '').toLowerCase());
                                             return (
                                                 <TimelineItem key={index}>
                                                     <TimelineSeparator>
@@ -1371,6 +1448,33 @@ const OrderDetails = () => {
                                                                 </Tooltip>
                                                             )}
                                                         </Stack>
+
+                                                        {/* View Tracking Map button — shown for trackable statuses */}
+                                                        {isTrackable && (
+                                                            <Button
+                                                                size="small"
+                                                                variant="contained"
+                                                                startIcon={<IconMapPin size={13} />}
+                                                                onClick={() => setTrackingOpen(true)}
+                                                                sx={{
+                                                                    mt: 0.5,
+                                                                    fontWeight: 700,
+                                                                    fontSize: '0.7rem',
+                                                                    py: 0.4,
+                                                                    px: 1.2,
+                                                                    borderRadius: '6px',
+                                                                    background: 'linear-gradient(135deg, #18c5bc 0%, #0d9e96 100%)',
+                                                                    color: '#fff',
+                                                                    boxShadow: '0 2px 8px rgba(24,197,188,0.35)',
+                                                                    '&:hover': {
+                                                                        background: 'linear-gradient(135deg, #0d9e96 0%, #007367 100%)',
+                                                                        boxShadow: '0 4px 12px rgba(24,197,188,0.5)',
+                                                                    }
+                                                                }}
+                                                            >
+                                                                View Route
+                                                            </Button>
+                                                        )}
                                                     </TimelineContent>
                                                 </TimelineItem>
                                             );
@@ -1549,6 +1653,57 @@ const OrderDetails = () => {
                         startIcon={updatingStatus && <CircularProgress size={16} color="inherit" />}
                     >
                         {updatingStatus ? 'Saving...' : 'Confirm'}
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* ===== Tracking Map Dialog ===== */}
+            <Dialog
+                open={trackingOpen}
+                onClose={() => setTrackingOpen(false)}
+                maxWidth="md"
+                fullWidth
+                PaperProps={{
+                    sx: {
+                        borderRadius: '16px',
+                        height: '85vh',
+                        background: 'linear-gradient(135deg, #0a1628 0%, #0d2137 100%)',
+                        border: '1px solid rgba(24,197,188,0.2)',
+                    }
+                }}
+            >
+                <DialogTitle sx={{
+                    color: '#e8fffb',
+                    fontWeight: 700,
+                    borderBottom: '1px solid rgba(24,197,188,0.15)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                }}>
+                    <IconMapPin size={20} color="#18c5bc" />
+                    Live Route Tracking
+                </DialogTitle>
+                <DialogContent dividers sx={{ p: 0, border: 'none' }}>
+                    <PartnerTrackingMap
+                        orderId={orderData._id}
+                        googleMapsApiKey={mapApiKey}
+                        destinationLat={orderData.address?.latitude || orderData.address?.lat || null}
+                        destinationLng={orderData.address?.longitude || orderData.address?.lng || null}
+                        destinationLabel={[
+                            orderData.address?.flat,
+                            orderData.address?.area,
+                            orderData.address?.cityName
+                        ].filter(Boolean).join(', ') || 'Customer Location'}
+                        isCompleted={['workIsCompleted','completed','workiscompleted','paymentreceived','paymentrequested'].includes((orderData.status || '').toLowerCase())}
+                    />
+                </DialogContent>
+                <DialogActions sx={{ borderTop: '1px solid rgba(24,197,188,0.15)', bgcolor: 'transparent' }}>
+                    <Button
+                        onClick={() => setTrackingOpen(false)}
+                        variant="outlined"
+                        sx={{ color: '#18c5bc', borderColor: 'rgba(24,197,188,0.4)', '&:hover': { borderColor: '#18c5bc', bgcolor: 'rgba(24,197,188,0.08)' } }}
+                    >
+                        Close
                     </Button>
                 </DialogActions>
             </Dialog>

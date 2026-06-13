@@ -15,6 +15,7 @@ import { Button, Alert } from '@mui/material';
 import { URLS } from '../../Url';
 import axios from 'axios';
 import { Avatar, Paper, Box, Typography, Grid, Divider, CardContent } from '@mui/material';
+import ImageHoverPreview from 'src/components/shared/ImageHoverPreview';
 
 // Breadcrumb configuration
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Service Rate Card' }];
@@ -1104,10 +1105,12 @@ const ServiceRateCard = () => {
         minWidth: 150,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={2}>
-            <Avatar
-              src={URLS.FileBase + params.row.rateCardServiceImage}
+            <ImageHoverPreview
+              imagePath={params.row.rateCardServiceImage}
               alt={params.row.rateCardTitle}
-              sx={{ width: 40, height: 40 }}
+              row={params.row}
+              fallback={params.row.rateCardTitle?.charAt(0)?.toUpperCase()}
+              avatarSx={{ width: 40, height: 40 }}
             />
             <Typography variant="body2">{params.row.rateCardTitle}</Typography>
           </Box>
@@ -1125,46 +1128,46 @@ const ServiceRateCard = () => {
         flex: 1,
         minWidth: 130,
       },
-      {
-        field: 'rateCardQuantity',
-        headerName: 'Quantity',
-        flex: 1,
-        minWidth: 100,
-      },
+      // {
+      //   field: 'rateCardQuantity',
+      //   headerName: 'Quantity',
+      //   flex: 1,
+      //   minWidth: 100,
+      // },
 
-      {
-        field: 'rateCardVideoUrl',
-        headerName: 'Youtube Url',
-        flex: 1,
-        minWidth: 150,
-        renderCell: (params) => (
-          <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
-            {params.row.rateCardVideoUrl || '-'}
-          </Typography>
-        ),
-      },
-      {
-        field: 'serviceDescription',
-        headerName: 'Service Description',
-        flex: 1,
-        minWidth: 180,
-        renderCell: (params) => (
-          <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
-            {params.row.serviceDescription || '-'}
-          </Typography>
-        ),
-      },
-      {
-        field: 'reason',
-        headerName: 'Reason',
-        flex: 1,
-        minWidth: 150,
-        renderCell: (params) => (
-          <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
-            {params.row.reason || '-'}
-          </Typography>
-        ),
-      },
+      // {
+      //   field: 'rateCardVideoUrl',
+      //   headerName: 'Youtube Url',
+      //   flex: 1,
+      //   minWidth: 150,
+      //   renderCell: (params) => (
+      //     <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+      //       {params.row.rateCardVideoUrl || '-'}
+      //     </Typography>
+      //   ),
+      // },
+      // {
+      //   field: 'serviceDescription',
+      //   headerName: 'Service Description',
+      //   flex: 1,
+      //   minWidth: 180,
+      //   renderCell: (params) => (
+      //     <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+      //       {params.row.serviceDescription || '-'}
+      //     </Typography>
+      //   ),
+      // },
+      // {
+      //   field: 'reason',
+      //   headerName: 'Reason',
+      //   flex: 1,
+      //   minWidth: 150,
+      //   renderCell: (params) => (
+      //     <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+      //       {params.row.reason || '-'}
+      //     </Typography>
+      //   ),
+      // },
       {
         field: 'action',
         headerName: 'Action',

@@ -13,12 +13,15 @@ import {
   Typography,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
+import { IconDownload } from '@tabler/icons-react';
 import axios from 'axios';
 import { toast, ToastContainer } from 'react-toastify';
 import PageContainer from 'src/components/container/PageContainer';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import { URLS } from '../../Url';
+import { exportRowsToExcel } from 'src/utils/tableExport';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Referral Tracking' }];
 
@@ -89,6 +92,25 @@ const ReferralTracking = () => {
       })),
     [referrals, pagination],
   );
+
+  const handleExportExcel = () => {
+    exportRowsToExcel({
+      rows,
+      fileName: `referral-tracking-${new Date().toISOString().slice(0, 10)}.xls`,
+      columns: [
+        { label: 'S.No', value: 'index' },
+        { label: 'Referrer', value: 'referrerName' },
+        { label: 'Program', value: 'referrerRole' },
+        { label: 'Referred User', value: 'referredName' },
+        { label: 'Status', value: 'status' },
+        { label: 'Reward Amount', value: (row) => Number(row.rewardAmount || 0).toFixed(2) },
+        { label: 'Wallet Credited', value: 'rewardCredited' },
+        { label: 'Qualified At', value: (row) => (row.firstQualifiedAt ? new Date(row.firstQualifiedAt).toLocaleString() : '-') },
+        { label: 'Applied At', value: (row) => (row.appliedAt ? new Date(row.appliedAt).toLocaleString() : '-') },
+      ],
+    });
+    toast.success('Excel download started');
+  };
 
   const columns = [
     { field: 'index', headerName: 'S. No', width: 90 },
@@ -182,6 +204,15 @@ const ReferralTracking = () => {
               onChange={(e) => setSearch(e.target.value)}
               sx={{ minWidth: { xs: 220, sm: 320 }, bgcolor: 'background.paper' }}
             />
+            <Button
+              variant="contained"
+              startIcon={<IconDownload size={18} />}
+              onClick={handleExportExcel}
+              disabled={loading || rows.length === 0}
+              sx={excelButtonSx}
+            >
+              Excel
+            </Button>
             <Button variant="contained" onClick={() => fetchReferrals(1)} disabled={loading}>
               Refresh
             </Button>

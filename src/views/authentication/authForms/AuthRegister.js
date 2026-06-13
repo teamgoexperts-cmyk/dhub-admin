@@ -35,20 +35,81 @@ const AuthRegister = ({ title, subtitle, subtext }) => (
 
     <Box>
       <Stack mb={3}>
-        <CustomFormLabel htmlFor="name">Name</CustomFormLabel>
-        <CustomTextField id="name" variant="outlined" fullWidth />
-        <CustomFormLabel htmlFor="email">Email Adddress</CustomFormLabel>
-        <CustomTextField id="email" variant="outlined" fullWidth />
-        <CustomFormLabel htmlFor="password">Password</CustomFormLabel>
-        <CustomTextField id="password" variant="outlined" fullWidth />
+        <CustomFormLabel htmlFor="name" sx={{ color: '#d9f5f1', fontWeight: '600', mb: 1 }}>Name</CustomFormLabel>
+        <CustomTextField 
+          id="name" 
+          variant="outlined" 
+          fullWidth 
+          placeholder="John Doe"
+          sx={{
+            '& .MuiOutlinedInput-root': {
+              borderRadius: '12px',
+              backgroundColor: 'rgba(255, 255, 255, 0.03)',
+              '& fieldset': { borderColor: 'rgba(110, 255, 241, 0.16)' },
+              '&:hover fieldset': { borderColor: 'rgba(110, 255, 241, 0.3)' },
+              '&.Mui-focused fieldset': { borderColor: '#71e7da' },
+            },
+            '& .MuiOutlinedInput-input': { color: '#d9f5f1' }
+          }}
+        />
+        <CustomFormLabel htmlFor="email" sx={{ color: '#d9f5f1', fontWeight: '600', mb: 1 }}>Email Address</CustomFormLabel>
+        <CustomTextField 
+          id="email" 
+          variant="outlined" 
+          fullWidth 
+          placeholder="admin@doorstephub.com"
+          sx={{
+            '& .MuiOutlinedInput-root': {
+              borderRadius: '12px',
+              backgroundColor: 'rgba(255, 255, 255, 0.03)',
+              '& fieldset': { borderColor: 'rgba(110, 255, 241, 0.16)' },
+              '&:hover fieldset': { borderColor: 'rgba(110, 255, 241, 0.3)' },
+              '&.Mui-focused fieldset': { borderColor: '#71e7da' },
+            },
+            '& .MuiOutlinedInput-input': { color: '#d9f5f1' }
+          }}
+        />
+        <CustomFormLabel htmlFor="password" sx={{ color: '#d9f5f1', fontWeight: '600', mb: 1 }}>Password</CustomFormLabel>
+        <CustomTextField 
+          id="password" 
+          variant="outlined" 
+          fullWidth 
+          placeholder="••••••••"
+          type="password"
+          sx={{
+            '& .MuiOutlinedInput-root': {
+              borderRadius: '12px',
+              backgroundColor: 'rgba(255, 255, 255, 0.03)',
+              '& fieldset': { borderColor: 'rgba(110, 255, 241, 0.16)' },
+              '&:hover fieldset': { borderColor: 'rgba(110, 255, 241, 0.3)' },
+              '&.Mui-focused fieldset': { borderColor: '#71e7da' },
+            },
+            '& .MuiOutlinedInput-input': { color: '#d9f5f1' }
+          }}
+        />
       </Stack>
       <Button
-        color="primary"
         variant="contained"
         size="large"
         fullWidth
         component={Link}
         to="/auth/login"
+        sx={{
+          py: 1.5,
+          borderRadius: '12px',
+          backgroundColor: '#007367',
+          boxShadow: '0 8px 16px rgba(0, 115, 103, 0.24)',
+          color: '#fff',
+          fontWeight: '700',
+          fontSize: '1.1rem',
+          textTransform: 'none',
+          transition: 'all 0.3s ease',
+          '&:hover': {
+            backgroundColor: '#00897b',
+            transform: 'translateY(-2px)',
+            boxShadow: '0 12px 20px rgba(0, 115, 103, 0.3)',
+          },
+        }}
       >
         Sign Up
       </Button>

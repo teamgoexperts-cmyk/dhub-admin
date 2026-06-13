@@ -20,6 +20,7 @@ import {
     TableRow,
     Paper,
     IconButton,
+    Checkbox,
     Dialog,
     DialogTitle,
     DialogContent,
@@ -44,6 +45,7 @@ const WebsiteCityManagement = () => {
     const [websiteCities, setWebsiteCities] = useState([]);
     const [categories, setCategories] = useState([]);
     const [selectedMasterCity, setSelectedMasterCity] = useState('');
+    const [selectedCityIds, setSelectedCityIds] = useState([]);
     const [loading, setLoading] = useState(true);
 
     const [openMappingDialog, setOpenMappingDialog] = useState(false);
@@ -65,7 +67,11 @@ const WebsiteCityManagement = () => {
             ]);
 
             if (masterRes.data.success) setMasterCities(masterRes.data.city || []);
-            if (websiteRes.data.success) setWebsiteCities(websiteRes.data.data || []);
+            if (websiteRes.data.success) {
+                const cities = websiteRes.data.data || [];
+                setWebsiteCities(cities);
+                setSelectedCityIds((prev) => prev.filter((id) => cities.some((city) => city._id === id)));
+            }
             if (catRes.data.success) setCategories(catRes.data.ondemandcategorys || []);
         } catch (error) {
             console.error('Error fetching data:', error);
@@ -103,12 +109,54 @@ const WebsiteCityManagement = () => {
                 const response = await axios.delete(URLS.DeleteWebsiteCity + id, { headers });
                 if (response.data.success) {
                     toast.success('City removed');
+                    setSelectedCityIds((prev) => prev.filter((selectedId) => selectedId !== id));
                     fetchData();
                 }
             } catch (error) {
                 console.error('Delete error:', error);
                 toast.error(error.response?.data?.message || 'Failed to remove city');
             }
+        }
+    };
+
+    const handleToggleCity = (id) => {
+        setSelectedCityIds((prev) => (
+            prev.includes(id) ? prev.filter((selectedId) => selectedId !== id) : [...prev, id]
+        ));
+    };
+
+    const handleToggleAllCities = (event) => {
+        if (event.target.checked) {
+            setSelectedCityIds((websiteCities || []).map((city) => city._id));
+            return;
+        }
+
+        setSelectedCityIds([]);
+    };
+
+    const handleDeleteSelectedCities = async () => {
+        if (selectedCityIds.length === 0) {
+            toast.warning('Please select at least one city');
+            return;
+        }
+
+        if (!window.confirm(`Remove ${selectedCityIds.length} selected cities from website?`)) return;
+
+        try {
+            const response = await axios.post(
+                URLS.DeleteMultipleWebsiteCities,
+                { ids: selectedCityIds },
+                { headers }
+            );
+
+            if (response.data.success) {
+                toast.success(response.data.message || 'Selected cities removed');
+                setSelectedCityIds([]);
+                fetchData();
+            }
+        } catch (error) {
+            console.error('Bulk delete error:', error);
+            toast.error(error.response?.data?.message || 'Failed to remove selected cities');
         }
     };
 
@@ -185,11 +233,31 @@ const WebsiteCityManagement = () => {
                     </CardContent>
                 </Card>
 
-                <Typography variant="h5" sx={{ mb: 2 }}>Enabled Website Cities</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
+                    <Typography variant="h5">Enabled Website Cities</Typography>
+                    {selectedCityIds.length > 0 && (
+                        <Button
+                            variant="contained"
+                            color="error"
+                            startIcon={<IconTrash size="18" />}
+                            onClick={handleDeleteSelectedCities}
+                        >
+                            Delete Selected ({selectedCityIds.length})
+                        </Button>
+                    )}
+                </Box>
                 <TableContainer component={Paper}>
                     <Table>
                         <TableHead>
                             <TableRow>
+                                <TableCell padding="checkbox">
+                                    <Checkbox
+                                        checked={(websiteCities || []).length > 0 && selectedCityIds.length === (websiteCities || []).length}
+                                        indeterminate={selectedCityIds.length > 0 && selectedCityIds.length < (websiteCities || []).length}
+                                        onChange={handleToggleAllCities}
+                                        disabled={loading || (websiteCities || []).length === 0}
+                                    />
+                                </TableCell>
                                 <TableCell>S/NO</TableCell>
                                 <TableCell>City Name</TableCell>
                                 <TableCell>Selected Categories</TableCell>
@@ -199,12 +267,18 @@ const WebsiteCityManagement = () => {
                         </TableHead>
                         <TableBody>
                             {loading ? (
-                                <TableRow><TableCell colSpan={5} align="center">Loading...</TableCell></TableRow>
+                                <TableRow><TableCell colSpan={6} align="center">Loading...</TableCell></TableRow>
                             ) : (websiteCities || []).length === 0 ? (
-                                <TableRow><TableCell colSpan={5} align="center">No cities enabled yet</TableCell></TableRow>
+                                <TableRow><TableCell colSpan={6} align="center">No cities enabled yet</TableCell></TableRow>
                             ) : (
                                 (websiteCities || []).map((city, index) => (
                                     <TableRow key={city._id}>
+                                        <TableCell padding="checkbox">
+                                            <Checkbox
+                                                checked={selectedCityIds.includes(city._id)}
+                                                onChange={() => handleToggleCity(city._id)}
+                                            />
+                                        </TableCell>
                                         <TableCell>{index + 1}</TableCell>
                                         <TableCell>
                                             <Typography variant="subtitle1" fontWeight="bold">

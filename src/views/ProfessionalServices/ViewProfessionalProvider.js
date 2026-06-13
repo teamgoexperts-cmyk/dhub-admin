@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import { toast, ToastContainer } from 'react-toastify';
@@ -170,7 +170,7 @@ const ViewProfessionalProvider = () => {
 
   const provider = providerData;
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ UPDATED HELPER FUNCTIONS - Display NAMES not IDs
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ UPDATED HELPER FUNCTIONS - Display NAMES not IDs
   const getServiceName = (providerData) => {
     if (providerData.serviceName) return providerData.serviceName;
     if (providerData.serviceId && typeof providerData.serviceId === 'object' && providerData.serviceId.name) {
@@ -381,7 +381,7 @@ const ViewProfessionalProvider = () => {
     }
   };
 
-  /** Identity / document KYC (PAN, Aadhaar, proofs) â€” same API as list flow */
+  /** Identity / document KYC (PAN, Aadhaar, proofs) — same API as list flow */
   const handleIdentityDocumentsApprove = async () => {
     const token = getToken();
     if (!token || !id) return;
@@ -408,7 +408,7 @@ const ViewProfessionalProvider = () => {
     }
   };
 
-  /** Bank details only â€” dedicated JSON route so status persists (multipart update often skipped req.body fields). */
+  /** Bank details only — dedicated JSON route so status persists (multipart update often skipped req.body fields). */
   const handleBankdetailsApprove = async () => {
     const token = getToken();
     if (!token || !id) return;
@@ -683,7 +683,7 @@ const ViewProfessionalProvider = () => {
           </InfoCard>
         </Grid>
 
-        {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIXED Business Information - Now shows NAMES */}
+        {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIXED Business Information - Now shows NAMES */}
         <Grid item xs={12} lg={6}>
           <InfoCard icon={IconBuildingStore} title="Business Information">
             <InfoItem icon={IconBuilding} label="Business Name" value={provider.business_name} />
@@ -694,14 +694,14 @@ const ViewProfessionalProvider = () => {
               color="primary.main"
             />
 
-            {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Service Name - FIXED */}
+            {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Service Name - FIXED */}
             <InfoItem
               icon={IconUsers}
               label="Service"
               value={getServiceName(provider)}
             />
 
-            {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Categories - FIXED */}
+            {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Categories - FIXED */}
             <Box sx={{ mb: 2.5 }}>
               <Stack direction="row" alignItems="center" spacing={1.5}>
                 <IconTag size={18} color={theme.palette.text.secondary} />
@@ -729,7 +729,7 @@ const ViewProfessionalProvider = () => {
               </Box>
             </Box>
 
-            {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Subcategories - FIXED */}
+            {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Subcategories - FIXED */}
             <Box sx={{ mb: 2.5 }}>
               <Stack direction="row" alignItems="center" spacing={1.5}>
                 <IconTag size={18} color={theme.palette.text.secondary} />
@@ -757,7 +757,7 @@ const ViewProfessionalProvider = () => {
               </Box>
             </Box>
 
-            {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Amenities - FIXED */}
+            {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Amenities - FIXED */}
             <Box sx={{ mb: 2.5 }}>
               <Stack direction="row" alignItems="center" spacing={1.5}>
                 <IconCheck size={18} color={theme.palette.text.secondary} />
@@ -787,7 +787,7 @@ const ViewProfessionalProvider = () => {
           </InfoCard>
         </Grid>
 
-        {/* Identity & verification â€” same approval pattern as View Provider (on-demand) */}
+        {/* Identity & verification — same approval pattern as View Provider (on-demand) */}
         <Grid item xs={12}>
           <InfoCard icon={IconShield} title="Identity & Verification Documents">
             <Grid container spacing={3}>

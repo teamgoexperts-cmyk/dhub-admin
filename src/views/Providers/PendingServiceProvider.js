@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
-import { IconAnalyze, IconEye, IconTrash, IconChartBar, IconDotsVertical } from '@tabler/icons-react';
+import { IconAnalyze, IconEye, IconTrash, IconChartBar, IconDotsVertical, IconDownload } from '@tabler/icons-react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import PageContainer from 'src/components/container/PageContainer';
@@ -14,7 +14,6 @@ import {
   DialogContent,
   DialogActions,
   TextField,
-  Avatar,
   Paper,
   Box,
   Typography,
@@ -36,7 +35,9 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import axios from 'axios';
 import { URLS } from '../../Url';
-import { getEncodedImageUrl } from 'src/utils/imageHelper';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
+import ImageHoverPreview from 'src/components/shared/ImageHoverPreview';
 
 // Styled Components
 const CustomSelect = styled(Select)({
@@ -78,6 +79,7 @@ const PendingServiceProvider = () => {
   const [openModal, setOpenModal] = useState(false);
   const [actionMenuAnchor, setActionMenuAnchor] = useState(null);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [selectionModel, setSelectionModel] = useState([]);
   const [formEdit, setFormEdit] = useState({
     _id: '',
     status: '',
@@ -322,6 +324,57 @@ const PendingServiceProvider = () => {
     handleActionMenuClose();
   };
 
+  const handleBulkDelete = async () => {
+    if (!token) return;
+    if (selectionModel.length === 0) {
+      toast.warning('Please select at least one provider to delete.');
+      return;
+    }
+
+    const selectedProviders = selectionModel
+      .map((id) => rows.find((r) => r.id === id))
+      .filter(Boolean);
+
+    if (!window.confirm(`Do you really want to delete ${selectedProviders.length} provider(s)?`)) return;
+
+    setLoading(true);
+    try {
+      await axios.post(
+        URLS.BulkDeleteProvider,
+        { ids: selectedProviders.map((provider) => provider._id) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      toast.success(`Successfully deleted ${selectedProviders.length} provider(s).`);
+      setSelectionModel([]);
+      getData(search.trim());
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Bulk delete failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProviders, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: {
+          type: 'pending',
+          searchQuery: search,
+          childcategoryId: selectedCategoryId,
+        },
+        responseType: 'blob',
+      });
+      downloadExcelBlob(res.data, `new-service-providers-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export providers');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // âœ… DataGrid columns
   const columns = useMemo(
     () => [
@@ -355,17 +408,17 @@ const PendingServiceProvider = () => {
 
           return (
             <Box display="flex" alignItems="center" gap={2} height="100%">
-              <Avatar
-                src={getEncodedImageUrl(params.row.image)}
+              <ImageHoverPreview
+                imagePath={params.row.image}
                 alt={displayName}
-                sx={{
+                row={params.row}
+                fallback={hasName ? firstName.charAt(0).toUpperCase() : '?'}
+                avatarSx={{
                   width: 40,
                   height: 40,
                   bgcolor: hasName ? undefined : theme.palette.warning.light,
                 }}
-              >
-                {hasName ? firstName.charAt(0).toUpperCase() : '?'}
-              </Avatar>
+              />
               <Typography
                 variant="body2"
                 sx={{
@@ -543,6 +596,28 @@ const PendingServiceProvider = () => {
                 onChange={handleSearch}
                 sx={{ minWidth: { xs: '100%', sm: 250 }, bgcolor: 'background.paper' }}
               />
+              <Button
+                variant="contained"
+                size="small"
+                disabled={loading}
+                onClick={handleExport}
+                startIcon={<IconDownload size={18} />}
+                sx={excelButtonSx}
+              >
+                Export
+              </Button>
+              {(rolesAndPermission.new_providers_delete || rolesAndPermission.accessAll) && (
+                <Button
+                  variant="outlined"
+                  color="error"
+                  size="small"
+                  disabled={loading || selectionModel.length === 0}
+                  onClick={handleBulkDelete}
+                  startIcon={<IconTrash size={18} />}
+                >
+                  Delete ({selectionModel.length})
+                </Button>
+              )}
             </Box>
           </Box>
         </Box>
@@ -558,6 +633,9 @@ const PendingServiceProvider = () => {
               disableRowSelectionOnClick
               loading={loading}
               autoHeight
+              checkboxSelection
+              rowSelectionModel={selectionModel}
+              onRowSelectionModelChange={(newSelection) => setSelectionModel(newSelection)}
             />
           </Box>
         </CardContent>

@@ -17,6 +17,7 @@ import {
   IconUserPlus,
   IconBriefcase,
   IconBook,
+  IconBuilding,
 } from '@tabler/icons-react';
 
 const Menuitems = [
@@ -143,13 +144,13 @@ const Menuitems = [
     href: '',
     permission: 'bookings_view',
     children: [
-      {
-        id: uniqueId(),
-        title: 'Dashboard',
-        icon: IconPoint,
-        href: '/bookings/dashboard',
-        permission: 'bookings_dashboard_view',
-      },
+      // {
+      //   id: uniqueId(),
+      //   title: 'Dashboard',
+      //   icon: IconPoint,
+      //   href: '/bookings/dashboard',
+      //   permission: 'bookings_dashboard_view',
+      // },
       {
         id: uniqueId(),
         title: 'Book service via CRM',
@@ -302,6 +303,13 @@ const Menuitems = [
         href: '/deleted-service-provider',
         permission: 'blocked_providers_view',
       },
+      {
+        id: uniqueId(),
+        title: 'Deletion Requests',
+        icon: IconPoint,
+        href: '/partner-deletion-requests',
+        permission: 'blocked_providers_view',
+      },
     ],
   },
   {
@@ -366,6 +374,41 @@ const Menuitems = [
         icon: IconPoint,
         href: '/amenities',
         permission: 'Near_by_professionals',
+      },
+    ],
+  },
+  {
+    navlabel: true,
+    subheader: 'D-Hub Centers',
+    permission: 'on_demand_services_view',
+  },
+  {
+    id: uniqueId(),
+    title: 'D-Hub Centers',
+    icon: IconBuilding,
+    href: '/dhub-centers/',
+    permission: 'on_demand_services_view',
+    children: [
+      {
+        id: uniqueId(),
+        title: 'Brands',
+        icon: IconPoint,
+        href: '/dhub-centers/brands',
+        permission: 'on_demand_services_view',
+      },
+      {
+        id: uniqueId(),
+        title: 'Authorized Services',
+        icon: IconPoint,
+        href: '/dhub-centers/authorized-services',
+        permission: 'on_demand_services_view',
+      },
+      {
+        id: uniqueId(),
+        title: 'Autherised Bookings',
+        icon: IconPoint,
+        href: '/dhub-centers/autherised-bookings',
+        permission: 'on_demand_services_view',
       },
     ],
   },
@@ -510,6 +553,12 @@ const Menuitems = [
         href: '/support-management/website-leads',
         permission: 'add_crm_view',
       },
+      {
+        id: uniqueId(),
+        title: 'Support Cases',
+        icon: IconPoint,
+        href: '/support-management/case-categories',
+      },
     ],
   },
   {
@@ -552,16 +601,10 @@ const Menuitems = [
         href: '/payments/overview',
         permission: 'payments_view',
       },
+
       {
         id: uniqueId(),
-        title: 'Booking Payments',
-        icon: IconPoint,
-        href: '/payments/booking-payments',
-        permission: 'providers_payments_view',
-      },
-      {
-        id: uniqueId(),
-        title: 'Wallet',
+        title: 'Wallet Transactions',
         icon: IconPoint,
         href: '/payments/wallet-ledger',
         permission: 'wallet_transaction_view',
@@ -575,7 +618,14 @@ const Menuitems = [
       },
       {
         id: uniqueId(),
-        title: 'Withdrawals',
+        title: 'GST Wallet',
+        icon: IconPoint,
+        href: '/payments/gst-wallet',
+        permission: 'payments_view',
+      },
+      {
+        id: uniqueId(),
+        title: 'Withdrawals Request',
         icon: IconPoint,
         href: '/payments/withdrawals',
         permission: 'payout_requests_view',
@@ -586,6 +636,15 @@ const Menuitems = [
         icon: IconPoint,
         href: '/payments/subscriptions',
         permission: 'subscription_history_view',
+      },
+
+
+      {
+        id: uniqueId(),
+        title: 'Payments Flow',
+        icon: IconPoint,
+        href: '/payments/booking-payments',
+        permission: 'providers_payments_view',
       },
     ],
   },

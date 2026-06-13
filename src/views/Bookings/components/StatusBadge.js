@@ -30,29 +30,28 @@ const StatusBadge = ({ status, variant = 'verified' }) => {
             rejected: { label: 'Rejected', color: 'error' },
             missed: { label: 'Missed', color: 'secondary' },
 
-            // Ongoing sub-statuses (Blue/Purple)
-            assigntoprovider: { label: labels.assignToProvider, color: 'primary' },
-            acceptedbyprovider: { label: labels.acceptedByProvider, color: 'primary' },
+            // Granular sub-statuses
+            assigntoprovider: { label: 'Assigned', color: 'info' },
+            acceptedbyprovider: { label: 'Accepted By Provider', color: 'primary' },
             appointmentconfirmedbyprovider: { label: labels.appointmentConfirmedByProvider, color: 'primary' },
             ontheway: { label: labels.onTheWay, color: 'info' },
             reachedlocation: { label: labels.reachedLocation, color: 'success' },
-            "on-the-way": { label: labels.onTheWay, color: 'info' }, // safety
-            "reached-location": { label: labels.reachedLocation, color: 'success' }, // safety
+            "on-the-way": { label: labels.onTheWay, color: 'info' },
+            "reached-location": { label: labels.reachedLocation, color: 'success' },
             workinprogress: { label: labels.workInProgress, color: 'primary' },
-            "work-in-progress": { label: labels.workInProgress, color: 'primary' }, // safety
+            "work-in-progress": { label: labels.workInProgress, color: 'primary' },
             sendquotation: { label: labels.sendQuotation, color: 'primary' },
             quotationaccepted: { label: labels.quotationAccepted, color: 'primary' },
-
-            // ... other statuses ...
             rejectedbyprovider: { label: labels.rejectedByProvider, color: 'error' },
             quotationrejected: { label: labels.quotationRejected, color: 'error' },
             confirmed: { label: 'Confirmed', color: 'success' },
-            assigntoprovider: { label: 'Assigned', color: 'info' },
-            acceptedbyprovider: { label: 'Ongoing', color: 'primary' },
             orderacceptedbyadmin: { label: 'Order Accepted By Admin', color: 'warning' },
             cancelledbyprovider: { label: 'Cancelled By Provider', color: 'error' },
+            cancelledbyuser: { label: 'Cancelled By User', color: 'error' },
             workiscompleted: { label: 'Completed', color: 'success' },
-            paymentreceived: { label: 'Completed', color: 'success' },
+            paymentreceived: { label: 'Payment Received', color: 'success' },
+            paymentrequested: { label: 'Payment Requested', color: 'warning' },
+            reschedulebyprovider: { label: 'Rescheduled', color: 'info' },
         };
 
         // Professional-specific statuses

@@ -1,9 +1,10 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
+import FaqFields from 'src/components/shared/FaqFields';
 import { ToastContainer, toast } from 'react-toastify';
 import { IconArrowBackUp, IconX, IconUpload, IconFileText, IconCurrentLocation } from '@tabler/icons-react';
 
@@ -45,7 +46,7 @@ const CustomSelect = styled(Select)({
 const ImagePreviewContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
   flexDirection: 'row',
-  flexWrap: 'nowrap',          // ÃƒÂ¢Ã‚ÂÃ¢â‚¬â€ prevent wrapping
+  flexWrap: 'nowrap',          // Ã¢Ââ€” prevent wrapping
   gap: theme.spacing(1.5),     // consistent gap
   marginTop: theme.spacing(1),
   overflowX: 'auto',
@@ -66,7 +67,7 @@ const ImagePreviewContainer = styled(Box)(({ theme }) => ({
 
 const PreviewCard = styled(Box)(({ theme }) => ({
   position: 'relative',
-  flexShrink: 0,                        // ÃƒÂ¢Ã‚ÂÃ¢â‚¬â€ important
+  flexShrink: 0,                        // Ã¢Ââ€” important
   width: 70,
   height: 90,
   borderRadius: 8,
@@ -118,6 +119,7 @@ const AddProfessionalProvider = () => {
   const [selectedCountry, setSelectedCountry] = useState('');
   const [selectedState, setSelectedState] = useState('');
   const [tags, setTags] = useState([]);
+  const [faqs, setFaqs] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [autocomplete, setAutocomplete] = useState(null);
   const [mapCenter, setMapCenter] = useState({ lat: 12.9716, lng: 77.5946 });
@@ -345,7 +347,7 @@ const AddProfessionalProvider = () => {
         const res = await axios.post(
           'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-category/categoryForDropdown',
           {
-            serviceId: form.serviceId, // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ PASS SELECTED SERVICE ID
+            serviceId: form.serviceId, // Ã¢Å“â€¦ PASS SELECTED SERVICE ID
           },
           {
             headers: {
@@ -377,7 +379,7 @@ const AddProfessionalProvider = () => {
       try {
         const allSubcategories = [];
 
-        // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Loop works for both single and multiple categories
+        // Ã¢Å“â€¦ Loop works for both single and multiple categories
         for (const categoryId of form.professionalServiceCategoryId) {
           const res = await axios.post(
             'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-subcategory/subcategories-for-dropdown',
@@ -447,7 +449,7 @@ const AddProfessionalProvider = () => {
             index === self.findIndex((a) => a._id === amenity._id)
         );
 
-        // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Always add "Other" option at the end
+        // Ã¢Å“â€¦ Always add "Other" option at the end
         const amenitiesWithOther = [
           ...uniqueAmenities,
           { _id: 'other', title: 'Other' }
@@ -457,7 +459,7 @@ const AddProfessionalProvider = () => {
       } catch (error) {
         console.error('Failed to fetch amenities:', error);
         toast.error('Failed to fetch amenities');
-        // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Even on error, show "Other" option
+        // Ã¢Å“â€¦ Even on error, show "Other" option
         setAmenities([{ _id: 'other', title: 'Other' }]);
       }
     };
@@ -611,8 +613,8 @@ const AddProfessionalProvider = () => {
 
   const handleBusinessImagesChange = (e) => {
     const selectedFiles = Array.from(e.target.files);
-    const currentFiles = files.businessimages || []; // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Safe default
-    const currentPreviews = previews.businessimages || []; // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Add this line
+    const currentFiles = files.businessimages || []; // Ã¢Å“â€¦ Safe default
+    const currentPreviews = previews.businessimages || []; // Ã¢Å“â€¦ Add this line
 
     if (currentFiles.length + selectedFiles.length > 20) {
       toast.error(`You can upload a maximum of 20 business images. Currently ${currentFiles.length} images uploaded.`);
@@ -637,10 +639,10 @@ const AddProfessionalProvider = () => {
     const newPreviews = validFiles.map((file) => URL.createObjectURL(file));
     setPreviews((prev) => ({
       ...prev,
-      businessimages: [...currentPreviews, ...newPreviews] // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Fixed
+      businessimages: [...currentPreviews, ...newPreviews] // Ã¢Å“â€¦ Fixed
     }));
 
-    e.target.value = null; // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Add this line
+    e.target.value = null; // Ã¢Å“â€¦ Add this line
   };
 
 
@@ -748,7 +750,7 @@ const AddProfessionalProvider = () => {
       return;
     }
 
-    // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Validate: If "other" is selected, otherAmenities must be filled
+    // Ã¢Å“â€¦ Validate: If "other" is selected, otherAmenities must be filled
     if (form.amenities.includes('other') && !form.otherAmenities.trim()) {
       toast.error('Please specify custom amenities when "Other" is selected.');
       setLoading(false);
@@ -761,7 +763,7 @@ const AddProfessionalProvider = () => {
     Object.entries(form).forEach(([key, value]) => {
       if (key === 'serviceName') return;
 
-      // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Handle amenities - filter out "other" and only send actual amenity IDs
+      // Ã¢Å“â€¦ Handle amenities - filter out "other" and only send actual amenity IDs
       if (key === 'amenities') {
         const actualAmenities = Array.isArray(value)
           ? value.filter(id => id !== 'other')
@@ -773,7 +775,7 @@ const AddProfessionalProvider = () => {
         return;
       }
 
-      // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Append otherAmenities only if "other" is selected
+      // Ã¢Å“â€¦ Append otherAmenities only if "other" is selected
       if (key === 'otherAmenities') {
         if (form.amenities.includes('other') && value.trim()) {
           formData.append(key, value.trim());
@@ -794,6 +796,7 @@ const AddProfessionalProvider = () => {
     if (tags.length > 0) {
       formData.append('metakeywords', tags.join(', '));
     }
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
 
     // Append files
     Object.entries(files).forEach(([key, file]) => {
@@ -818,7 +821,7 @@ const AddProfessionalProvider = () => {
       }
     });
 
-    // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Debug: Log what's being sent
+    // Ã¢Å“â€¦ Debug: Log what's being sent
     console.log('Selected Amenities:', form.amenities);
     console.log('Other Amenities:', form.otherAmenities);
     for (let pair of formData.entries()) {
@@ -1116,8 +1119,8 @@ const AddProfessionalProvider = () => {
                   <CustomSelect
                     id="professionalServiceCategoryId"
                     name="professionalServiceCategoryId"
-                    value={form.professionalServiceCategoryId[0] || ''} // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Get first value from array
-                    onChange={handleCategoryChange} // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Use new handler
+                    value={form.professionalServiceCategoryId[0] || ''} // Ã¢Å“â€¦ Get first value from array
+                    onChange={handleCategoryChange} // Ã¢Å“â€¦ Use new handler
                     fullWidth
                     required
                   >
@@ -1131,7 +1134,7 @@ const AddProfessionalProvider = () => {
                     ))}
                   </CustomSelect>
 
-                  {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Optional: Show selected category name */}
+                  {/* Ã¢Å“â€¦ Optional: Show selected category name */}
                   {form.professionalServiceCategoryId.length > 0 && (
                     <FormHelperText sx={{ color: 'primary.main' }}>
 
@@ -1187,7 +1190,7 @@ const AddProfessionalProvider = () => {
                       const value = e.target.value;
                       setForm((prev) => ({ ...prev, amenities: value }));
 
-                      // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Clear otherAmenities if "other" is deselected
+                      // Ã¢Å“â€¦ Clear otherAmenities if "other" is deselected
                       if (!value.includes('other')) {
                         setForm((prev) => ({ ...prev, otherAmenities: '' }));
                       }
@@ -1248,7 +1251,7 @@ const AddProfessionalProvider = () => {
                   )}
                 </Grid>
 
-                {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Other Amenities Text Field - Shows only when "Other" is selected */}
+                {/* Ã¢Å“â€¦ Other Amenities Text Field - Shows only when "Other" is selected */}
                 {form.amenities.includes('other') && (
                   <Grid item xs={12} sm={4} md={3}>
                     <CustomFormLabel htmlFor="otherAmenities" required>
@@ -2248,6 +2251,12 @@ const AddProfessionalProvider = () => {
                   <FormHelperText>{form.metaDescription?.length || 0}/250 characters</FormHelperText>
                 </Grid>
               </Grid>
+            </ParentCard>
+
+            <ParentCard title="FAQs">
+              <Box sx={{ p: 2 }}>
+                <FaqFields faqs={faqs} setFaqs={setFaqs} />
+              </Box>
             </ParentCard>
 
             <Box display="flex" justifyContent="flex-end" gap={2} mt={3}>

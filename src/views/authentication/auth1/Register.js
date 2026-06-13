@@ -1,84 +1,64 @@
 import React from 'react';
-import { Link } from 'react-router';
-import Grid from '@mui/material/Grid2';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import Stack from '@mui/material/Stack';
+import Card from '@mui/material/Card';
 import PageContainer from 'src/components/container/PageContainer';
-import img1 from 'src/assets/images/backgrounds/login-bg.svg';
-import img1 from 'src/assets/images/logo.gif';
 import AuthRegister from '../authForms/AuthRegister';
 
 const Register = () => (
   <PageContainer title="Register" description="this is Register page">
-    <Grid container spacing={0} justifyContent="center" sx={{ overflowX: 'hidden' }}>
-      <Grid
-        size={{ xs: 12, sm: 12, lg: 8, xl: 8 }}
-        sx={{
-          position: 'relative',
-          height: '100vh',
-        }}
-      >
-        <Box
-          position="relative"
+    <Box
+      sx={{
+        position: 'relative',
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'radial-gradient(circle at top left, rgba(24, 197, 188, 0.15), transparent 35%), linear-gradient(180deg, #0b2b34 0%, #0f2028 48%, #0b141a 100%)',
+        overflow: 'hidden',
+      }}
+    >
+      <Box sx={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: '500px', p: 3 }}>
+        <Card
+          elevation={0}
           sx={{
-            height: '100%',
+            p: { xs: 3, sm: 5 },
+            borderRadius: '24px',
+            backgroundColor: '#0f2028',
+            border: '1px solid rgba(255, 255, 255, 0.06)',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
           }}
         >
-          <Box
-            sx={{
-              display: {
-                xs: 'none',
-                lg: 'flex',
-              },
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '100%',
-              backgroundImage: `url(${img1})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-              width: '100%',
-            }}
-          />
-        </Box>
-      </Grid>
-      <Grid
-        size={{ xs: 12, sm: 12, lg: 5, xl: 4 }}
-        display="flex"
-        justifyContent="center"
-        alignItems="center"
-      >
-        <Box p={4}>
-          <AuthRegister
-            title="Welcome toD-hub"
-            subtext={
-              <Typography variant="subtitle1" color="textSecondary" mb={1}>
-                Your Admin Dashboard
-              </Typography>
-            }
-            subtitle={
-              <Stack direction="row" spacing={1} mt={3}>
-                <Typography color="textSecondary" variant="h6" fontWeight="400">
-                  Already have an Account?
-                </Typography>
-                <Typography
-                  component={Link}
-                  to="/auth/login"
-                  fontWeight="500"
-                  sx={{
-                    textDecoration: 'none',
-                    color: 'primary.main',
-                  }}
-                >
-                  Sign In
-                </Typography>
-              </Stack>
-            }
-          />
-        </Box>
-      </Grid>
-    </Grid>
+          <Box mb={4} display="flex" flexDirection="column" alignItems="center">
+            <Typography
+              variant="h3"
+              fontWeight="800"
+              sx={{
+                color: '#fff',
+                mb: 1,
+                letterSpacing: '-0.02em',
+                textAlign: 'center',
+              }}
+            >
+              Join D-Hub
+            </Typography>
+            <Typography
+              variant="subtitle1"
+              sx={{
+                color: '#d9f5f1',
+                opacity: 0.7,
+                fontWeight: '500',
+                textAlign: 'center',
+              }}
+            >
+              Create your admin account
+            </Typography>
+          </Box>
+
+          <AuthRegister />
+        </Card>
+      </Box>
+    </Box>
   </PageContainer>
 );
 

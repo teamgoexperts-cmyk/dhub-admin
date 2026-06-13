@@ -16,8 +16,11 @@ import {
     CircularProgress,
     Container,
     TablePagination,
+    Checkbox,
+    Button,
 } from '@mui/material';
-import { IconEye, IconTrash, IconCheck, IconX, IconUserPlus, IconBrandWhatsapp } from '@tabler/icons-react';
+
+import { IconDownload, IconEye, IconTrash, IconCheck, IconX, IconUserPlus, IconBrandWhatsapp } from '@tabler/icons-react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import PageContainer from 'src/components/container/PageContainer';
@@ -48,12 +51,63 @@ const CRMWebsiteBookings = () => {
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [selected, setSelected] = useState([]);
+    const [exporting, setExporting] = useState(false);
     const [filters, setFilters] = useState({
         searchTerm: '',
         status: getInitialStatus(),
         startDate: null,
         endDate: null,
     });
+
+    const handleSelectAllClick = (event) => {
+        if (event.target.checked) {
+            const newSelecteds = filteredBookings.map((n) => n._id);
+            setSelected(newSelecteds);
+            return;
+        }
+        setSelected([]);
+    };
+
+    const handleClick = (event, id) => {
+        const selectedIndex = selected.indexOf(id);
+        let newSelected = [];
+
+        if (selectedIndex === -1) {
+            newSelected = newSelected.concat(selected, id);
+        } else if (selectedIndex === 0) {
+            newSelected = newSelected.concat(selected.slice(1));
+        } else if (selectedIndex === selected.length - 1) {
+            newSelected = newSelected.concat(selected.slice(0, -1));
+        } else if (selectedIndex > 0) {
+            newSelected = newSelected.concat(
+                selected.slice(0, selectedIndex),
+                selected.slice(selectedIndex + 1),
+            );
+        }
+
+        setSelected(newSelected);
+    };
+
+    const handleBulkDelete = async () => {
+        if (window.confirm(`Are you sure you want to PERMANENTLY delete ${selected.length} selected bookings?`)) {
+            try {
+                const userData = localStorage.getItem('user');
+                const token = userData ? JSON.parse(userData)?.token : '';
+                const response = await axios.post(URLS.BulkDeleteOrders, { orderIds: selected }, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (response.data.success) {
+                    toast.success(response.data.message);
+                    setSelected([]);
+                    fetchBookings();
+                }
+            } catch (error) {
+                toast.error('Failed to delete selected bookings');
+            }
+        }
+    };
+
 
     // Assignment - navigate to provider selection page
 
@@ -135,14 +189,7 @@ const CRMWebsiteBookings = () => {
     };
 
     const handleOpenAssignPage = (booking) => {
-        navigate('/verified-partners-crm/assign-providers', {
-            state: {
-                orderIds: [booking._id],
-                location: booking.cityName,
-                bookingType: 'crm-website',
-                returnPath: location.pathname,
-            },
-        });
+        navigate(`/bookings/crm-website/view/${booking._id}`);
     };
 
     const handleUpdateStatus = async (id, status) => {
@@ -188,6 +235,75 @@ const CRMWebsiteBookings = () => {
         setPage(0);
     };
 
+    const buildExportParams = () => {
+        const params = {};
+        if (filters.status && filters.status !== 'all') {
+            params.status = filters.status;
+        }
+        if (filters.searchTerm?.trim()) {
+            params.searchQuery = filters.searchTerm.trim();
+        }
+        if (filters.startDate) {
+            const start = new Date(filters.startDate);
+            start.setHours(0, 0, 0, 0);
+            params.startDate = start.toISOString();
+        }
+        if (filters.endDate) {
+            const end = new Date(filters.endDate);
+            end.setHours(23, 59, 59, 999);
+            params.endDate = end.toISOString();
+        }
+        return params;
+    };
+
+    const handleExportExcel = async () => {
+        try {
+            setExporting(true);
+            const userData = localStorage.getItem('user');
+            const token = userData ? JSON.parse(userData)?.token : '';
+            if (!token) {
+                toast.error('Authentication required');
+                return;
+            }
+
+            const exportColumns = [
+                { key: 'slNo', label: 'Sl No' },
+                { key: 'orderId', label: 'Order ID' },
+                { key: 'service', label: 'Service' },
+                { key: 'customer', label: 'Customer' },
+                { key: 'leadSourceDate', label: 'Lead Source / Date' },
+                { key: 'status', label: 'Status' },
+                { key: 'amount', label: 'Amount' },
+            ];
+
+            const response = await axios.get(URLS.ExportCRMWebsiteBookings, {
+                headers: { Authorization: `Bearer ${token}` },
+                params: {
+                    ...buildExportParams(),
+                    columns: JSON.stringify(exportColumns),
+                },
+                responseType: 'blob',
+            });
+
+            const blob = new Blob([response.data], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const stamp = new Date().toISOString().slice(0, 10);
+            link.href = url;
+            link.download = `website-bookings-${stamp}.xls`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+            toast.success('Excel download started');
+        } catch (error) {
+            console.error('Error exporting website bookings:', error);
+            toast.error(error.response?.data?.message || 'Failed to export website bookings');
+        } finally {
+            setExporting(false);
+        }
+    };
+
     return (
         <PageContainer title="Website Bookings" description="Bookings from appliance repair website">
             <Breadcrumb title="Website Bookings" items={BCrumb} />
@@ -197,11 +313,39 @@ const CRMWebsiteBookings = () => {
                     <BookingsNav statuses={crmWebsiteStatuses} counts={statusCounts} />
                 </Box>
 
-                <OrderFilters
-                    onFilterChange={handleFilterChange}
-                    statuses={crmWebsiteStatuses}
-                    orderType="crm-website"
-                />
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 2, mb: 2 }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <OrderFilters
+                            filters={filters}
+                            onFilterChange={handleFilterChange}
+                            statuses={crmWebsiteStatuses}
+                            orderType="crm-website"
+                        />
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 3 }}>
+                        <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<IconDownload size={18} />}
+                            onClick={handleExportExcel}
+                            disabled={exporting || loading}
+                            sx={{ whiteSpace: 'nowrap', height: 40, fontWeight: 700 }}
+                        >
+                            {exporting ? 'Exporting...' : 'Excel'}
+                        </Button>
+                        {selected.length > 0 && (
+                            <Tooltip title="Delete Selected">
+                                <IconButton
+                                    sx={{ backgroundColor: '#f44336', color: '#fff', '&:hover': { backgroundColor: '#d32f2f' } }}
+                                    onClick={handleBulkDelete}
+                                >
+                                    <IconTrash size={20} />
+                                    <Typography sx={{ ml: 1, fontWeight: 600 }}>Delete {selected.length}</Typography>
+                                </IconButton>
+                            </Tooltip>
+                        )}
+                    </Box>
+                </Box>
 
                 <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider' }}>
                     <TableContainer sx={{
@@ -216,6 +360,13 @@ const CRMWebsiteBookings = () => {
                         <Table sx={{ minWidth: 900 }}>
                             <TableHead>
                                 <TableRow sx={{ backgroundColor: 'grey.100' }}>
+                                    <TableCell padding="checkbox">
+                                        <Checkbox
+                                            indeterminate={selected.length > 0 && selected.length < filteredBookings.length}
+                                            checked={filteredBookings.length > 0 && selected.length === filteredBookings.length}
+                                            onChange={handleSelectAllClick}
+                                        />
+                                    </TableCell>
                                     <TableCell sx={{ fontWeight: 700 }}>Sl No</TableCell>
                                     <TableCell sx={{ fontWeight: 700 }}>Order ID</TableCell>
                                     <TableCell sx={{ fontWeight: 700 }}>Service</TableCell>
@@ -229,26 +380,35 @@ const CRMWebsiteBookings = () => {
                             <TableBody>
                                 {loading ? (
                                     <TableRow>
-                                        <TableCell colSpan={9} align="center" sx={{ py: 3 }}>
+                                        <TableCell colSpan={10} align="center" sx={{ py: 3 }}>
                                             <CircularProgress size={40} />
                                         </TableCell>
                                     </TableRow>
                                 ) : filteredBookings.length === 0 ? (
                                     <TableRow>
-                                        <TableCell colSpan={9} align="center" sx={{ py: 3 }}>
+                                        <TableCell colSpan={10} align="center" sx={{ py: 3 }}>
                                             <Typography variant="h6" color="textSecondary">No bookings found</Typography>
                                         </TableCell>
                                     </TableRow>
                                 ) : (
                                     filteredBookings
                                         .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                                        .map((booking, index) => (
-                                            <TableRow key={booking._id} hover>
-                                                <TableCell>
-                                                    <Typography variant="body2" fontWeight={600}>
-                                                        {page * rowsPerPage + index + 1}
-                                                    </Typography>
-                                                </TableCell>
+                                        .map((booking, index) => {
+                                            const isItemSelected = selected.indexOf(booking._id) !== -1;
+                                            return (
+                                                <TableRow key={booking._id} hover selected={isItemSelected}>
+                                                    <TableCell padding="checkbox">
+                                                        <Checkbox
+                                                            checked={isItemSelected}
+                                                            onChange={(event) => handleClick(event, booking._id)}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <Typography variant="body2" fontWeight={600}>
+                                                            {page * rowsPerPage + index + 1}
+                                                        </Typography>
+                                                    </TableCell>
+
                                                 <TableCell>
                                                     <Typography variant="body2" fontWeight={600} color="primary">
                                                         {booking.orderId || `D-HUB-W-${booking._id?.slice(-8).toUpperCase()}`}
@@ -349,12 +509,27 @@ const CRMWebsiteBookings = () => {
                                                             </IconButton>
                                                         </Tooltip>
 
+                                                        <Tooltip title="Delete Booking Permanently">
+                                                            <IconButton
+                                                                size="small"
+                                                                sx={{
+                                                                    backgroundColor: '#f44336',
+                                                                    color: '#fff',
+                                                                    '&:hover': { backgroundColor: '#d32f2f' }
+                                                                }}
+                                                                onClick={() => handleDelete(booking._id)}
+                                                            >
+                                                                <IconTrash size={18} />
+                                                            </IconButton>
+                                                        </Tooltip>
                                                     </Box>
                                                 </TableCell>
                                             </TableRow>
-                                        ))
+                                        );
+                                    })
                                 )}
                             </TableBody>
+
                         </Table>
                     </TableContainer>
                     <TablePagination

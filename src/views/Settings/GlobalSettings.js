@@ -7,6 +7,13 @@ import {
   CircularProgress,
   Divider,
   CardHeader,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Card,
+  CardContent,
+  Chip,
 } from '@mui/material';
 import axios from 'axios';
 import CustomFormLabel from 'src/components/forms/theme-elements/CustomFormLabel';
@@ -20,6 +27,15 @@ import CustomCKEditor from '../../components/theme-elements/CustomCKEditor';
 import { URLS } from 'src/Url';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Global Settings' }];
+
+const NOTIFICATION_SOUNDS = [
+  { value: 'default',        label: '🔔 Default (System Tone)',  description: "Uses the phone's own notification sound" },
+  { value: 'sound_chime',    label: '🎵 Chime',                  description: 'Soft melodic chime' },
+  { value: 'sound_alert',    label: '⚡ Alert',                  description: 'Sharp alert tone' },
+  { value: 'sound_doorbell', label: '🚪 Doorbell',               description: 'Classic doorbell ding-dong' },
+  { value: 'sound_ping',     label: '📣 Ping',                   description: 'Quick attention ping' },
+  { value: 'sound_success',  label: '✅ Success',                description: 'Pleasant success chime' },
+];
 
 const ALLOWED_FILE_TYPES = ['jpg', 'jpeg', 'png'];
 const MAX_IMAGE_HEIGHT = 200;
@@ -60,9 +76,21 @@ const AppBanners = () => {
     vendorIosAppLink: '',
     playstoreButtonImage: '',
     iosButtonImage: '',
-    websiteMobileImage: '',
+    customerAppUpdateMandatory: false,
+    locationTrackingInterval: 5,
+    locationTrackingDuration: 15,
+    isLocationTrackingEnabled: true,
+    customerWelcomeBonusAmount: '',
+    providerWelcomeBonusAmount: '',
+    customerMinWithdrawalAmount: '',
+    customerNotificationSound: 'default',
+    providerNotificationSound: 'default',
   });
   const [loading, setLoading] = useState(false);
+  const [availableSounds, setAvailableSounds] = useState(NOTIFICATION_SOUNDS);
+  const [soundFile, setSoundFile] = useState(null);
+  const [soundUploading, setSoundUploading] = useState(false);
+  const soundInputRef = useRef(null);
   const [files, setFiles] = useState({
     applicaionLogo: null,
     menuPlaceHolderImage: null,
@@ -98,6 +126,45 @@ const AppBanners = () => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
+  const handleSoundUpload = async () => {
+    if (!soundFile) {
+      toast.error("Please select a sound file first.");
+      return;
+    }
+    
+    const ext = soundFile.name.split('.').pop().toLowerCase();
+    if (ext !== 'mp3') {
+      toast.error("Only .mp3 files are allowed.");
+      return;
+    }
+    
+    if (soundFile.size > 10 * 1024 * 1024) {
+      toast.error("Sound file size exceeds 10MB.");
+      return;
+    }
+    
+    const formData = new FormData();
+    formData.append("soundFile", soundFile);
+    
+    try {
+      setSoundUploading(true);
+      const res = await axios.post(URLS.UploadNotificationSound, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      toast.success("Sound uploaded successfully! Run the sync script and rebuild the APK for it to play.");
+      setSoundFile(null);
+      if (soundInputRef.current) soundInputRef.current.value = "";
+      fetchBanner();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to upload notification sound.");
+    } finally {
+      setSoundUploading(false);
+    }
+  };
+
   const fetchBanner = useCallback(async () => {
     if (!token) {
       toast.error('Please log in to continue.');
@@ -114,6 +181,9 @@ const AppBanners = () => {
         },
       );
       const data = response.data?.policy || {};
+      if (response.data?.availableSounds) {
+        setAvailableSounds(response.data.availableSounds);
+      }
       setForm({
         applicationName: data.applicationName || '',
         customerReferedAmount: data.customerReferedAmount || '',
@@ -144,6 +214,18 @@ const AppBanners = () => {
         menuPlaceHolderImage: (data.menuPlaceHolderImage === 'undefined' || !data.menuPlaceHolderImage) ? '' : data.menuPlaceHolderImage,
         providerLogo: (data.providerLogo === 'undefined' || !data.providerLogo) ? '' : data.providerLogo,
         workerLogo: (data.workerLogo === 'undefined' || !data.workerLogo) ? '' : data.workerLogo,
+        partnerAppVersion: data.partnerAppVersion || '1.0.0',
+        partnerAppUpdateMandatory: data.partnerAppUpdateMandatory || false,
+        customerAppVersion: data.customerAppVersion || '1.0.0',
+        customerAppUpdateMandatory: data.customerAppUpdateMandatory || false,
+        locationTrackingInterval: data.locationTrackingInterval || 5,
+        locationTrackingDuration: data.locationTrackingDuration || 15,
+        isLocationTrackingEnabled: data.isLocationTrackingEnabled ?? true,
+        customerWelcomeBonusAmount: data.customerWelcomeBonusAmount || '',
+        providerWelcomeBonusAmount: data.providerWelcomeBonusAmount || '',
+        customerMinWithdrawalAmount: data.customerMinWithdrawalAmount !== undefined ? data.customerMinWithdrawalAmount : '',
+        customerNotificationSound: data.customerNotificationSound || 'default',
+        providerNotificationSound: data.providerNotificationSound || 'default',
       });
       setPreviews({
         applicaionLogo: data.applicaionLogo ? URLS.FileBase + data.applicaionLogo : null,
@@ -206,6 +288,9 @@ const AppBanners = () => {
     formData.append('googleMapapi', form.googleMapapi);
     formData.append('phone', form.phone);
     formData.append('email', form.email);
+    formData.append('customerWelcomeBonusAmount', form.customerWelcomeBonusAmount);
+    formData.append('providerWelcomeBonusAmount', form.providerWelcomeBonusAmount);
+    formData.append('customerMinWithdrawalAmount', form.customerMinWithdrawalAmount);
     formData.append('buysellProductLimit', form.buysellProductLimit);
     formData.append('address', form.address);
     formData.append('map', form.map);
@@ -229,6 +314,15 @@ const AppBanners = () => {
     formData.append('menuPlaceHolderImage', form.menuPlaceHolderImage || '');
     formData.append('providerLogo', form.providerLogo || '');
     formData.append('workerLogo', form.workerLogo || '');
+    formData.append('partnerAppVersion', form.partnerAppVersion || '1.0.0');
+    formData.append('partnerAppUpdateMandatory', form.partnerAppUpdateMandatory);
+    formData.append('customerAppVersion', form.customerAppVersion || '1.0.0');
+    formData.append('customerAppUpdateMandatory', form.customerAppUpdateMandatory);
+    formData.append('locationTrackingInterval', form.locationTrackingInterval);
+    formData.append('locationTrackingDuration', form.locationTrackingDuration);
+    formData.append('isLocationTrackingEnabled', form.isLocationTrackingEnabled);
+    formData.append('customerNotificationSound', form.customerNotificationSound || 'default');
+    formData.append('providerNotificationSound', form.providerNotificationSound || 'default');
 
     if (files.applicaionLogo) formData.append('applicaionLogo', files.applicaionLogo);
     if (files.menuPlaceHolderImage)
@@ -357,6 +451,61 @@ const AppBanners = () => {
             />
           </Grid>
           <Grid item xs={4}>
+            <CustomFormLabel htmlFor="customerWelcomeBonusAmount" required>
+              Customer Welcome Bonus Amount (₹)
+            </CustomFormLabel>
+            <CustomTextField
+              id="customerWelcomeBonusAmount"
+              variant="outlined"
+              fullWidth
+              placeholder="Enter Customer Welcome Bonus"
+              name="customerWelcomeBonusAmount"
+              value={form.customerWelcomeBonusAmount}
+              required
+              onChange={handleChange}
+              aria-label="Customer Welcome Bonus Amount"
+              type="number"
+              disabled={loading}
+            />
+          </Grid>
+          <Grid item xs={4}>
+            <CustomFormLabel htmlFor="providerWelcomeBonusAmount" required>
+              Provider Welcome Bonus Amount (₹)
+            </CustomFormLabel>
+            <CustomTextField
+              id="providerWelcomeBonusAmount"
+              variant="outlined"
+              fullWidth
+              placeholder="Enter Provider Welcome Bonus"
+              name="providerWelcomeBonusAmount"
+              value={form.providerWelcomeBonusAmount}
+              required
+              onChange={handleChange}
+              aria-label="Provider Welcome Bonus Amount"
+              type="number"
+              disabled={loading}
+            />
+          </Grid>
+          <Grid item xs={4}>
+            <CustomFormLabel htmlFor="customerMinWithdrawalAmount" required>
+              Customer Min Withdrawal Amount (₹)
+            </CustomFormLabel>
+            <CustomTextField
+              id="customerMinWithdrawalAmount"
+              variant="outlined"
+              fullWidth
+              placeholder="e.g. 499"
+              name="customerMinWithdrawalAmount"
+              value={form.customerMinWithdrawalAmount}
+              required
+              onChange={handleChange}
+              aria-label="Customer Minimum Withdrawal Amount"
+              type="number"
+              disabled={loading}
+            />
+          </Grid>
+          {/* Customer Referred Amount - hidden
+          <Grid item xs={4}>
             <CustomFormLabel htmlFor="customerReferedAmount" required>
               Customer Referred Amount
             </CustomFormLabel>
@@ -374,6 +523,8 @@ const AppBanners = () => {
               disabled={loading}
             />
           </Grid>
+          */}
+          {/* Vendor Referred Amount - hidden
           <Grid item xs={4}>
             <CustomFormLabel htmlFor="vendorReferredAmount" required>
               Vendor Referred Amount
@@ -392,6 +543,8 @@ const AppBanners = () => {
               disabled={loading}
             />
           </Grid>
+          */}
+          {/* Buy Sell Product Limit - hidden
           <Grid item xs={4}>
             <CustomFormLabel htmlFor="buysellProductLimit" required>
               Buy Sell Product Limit
@@ -410,6 +563,7 @@ const AppBanners = () => {
               disabled={loading}
             />
           </Grid>
+          */}
           {renderFileInput('applicaionLogo', 'Website Header Logo ')}
           {renderFileInput('menuPlaceHolderImage', 'Website Footer Logo')}
           {renderFileInput('providerLogo', 'Become a partner Page Logo')}
@@ -756,6 +910,226 @@ const AppBanners = () => {
           {/* {renderFileInput('iosButtonImage', 'iOS Button Image')} */}
           {renderFileInput('websiteMobileImage', 'Website Mobile Image / Video')}
         </Grid>
+        <Divider />
+        <CardHeader title="App Support & Updates" sx={{ backgroundColor: 'primary.light', color: 'primary.main', py: 1 }} />
+        <Divider />
+        <Grid container spacing={2} sx={{ mt: 2 }}>
+          <Grid item xs={12} sm={3}>
+            <CustomFormLabel htmlFor="partnerAppVersion">Partner App Version</CustomFormLabel>
+            <CustomTextField
+              id="partnerAppVersion"
+              name="partnerAppVersion"
+              value={form.partnerAppVersion}
+              onChange={handleChange}
+              fullWidth
+              placeholder="e.g. 12.0.17"
+            />
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <CustomFormLabel htmlFor="partnerAppUpdateMandatory">Mandatory Update (Partner)</CustomFormLabel>
+            <Box mt={1}>
+              <select
+                id="partnerAppUpdateMandatory"
+                name="partnerAppUpdateMandatory"
+                value={form.partnerAppUpdateMandatory}
+                onChange={(e) => setForm({ ...form, partnerAppUpdateMandatory: e.target.value === 'true' })}
+                style={{ width: '100%', height: '40px', borderRadius: '4px', border: '1px solid #ced4da', padding: '0 10px' }}
+              >
+                <option value={false}>Optional</option>
+                <option value={true}>Mandatory</option>
+              </select>
+            </Box>
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <CustomFormLabel htmlFor="customerAppVersion">Customer App Version</CustomFormLabel>
+            <CustomTextField
+              id="customerAppVersion"
+              name="customerAppVersion"
+              value={form.customerAppVersion}
+              onChange={handleChange}
+              fullWidth
+              placeholder="e.g. 1.0.0"
+            />
+          </Grid>
+          <Grid item xs={12} sm={3}>
+            <CustomFormLabel htmlFor="customerAppUpdateMandatory">Mandatory Update (Customer)</CustomFormLabel>
+            <Box mt={1}>
+              <select
+                id="customerAppUpdateMandatory"
+                name="customerAppUpdateMandatory"
+                value={form.customerAppUpdateMandatory}
+                onChange={(e) => setForm({ ...form, customerAppUpdateMandatory: e.target.value === 'true' })}
+                style={{ width: '100%', height: '40px', borderRadius: '4px', border: '1px solid #ced4da', padding: '0 10px' }}
+              >
+                <option value={true}>Yes</option>
+                <option value={false}>No</option>
+              </select>
+            </Box>
+          </Grid>
+        </Grid>
+        <Divider />
+        <CardHeader title="Partner Live Tracking Configuration" sx={{ backgroundColor: 'primary.light', color: 'primary.main', py: 1 }} />
+        <Divider />
+        <Grid container spacing={2} sx={{ mt: 2 }}>
+          <Grid item xs={12} sm={4}>
+            <CustomFormLabel htmlFor="locationTrackingInterval">Tracking Interval (Minutes)</CustomFormLabel>
+            <CustomTextField
+              id="locationTrackingInterval"
+              name="locationTrackingInterval"
+              type="number"
+              value={form.locationTrackingInterval}
+              onChange={handleChange}
+              fullWidth
+              placeholder="e.g. 5"
+            />
+            <Typography variant="caption" color="textSecondary">How often the app reports location.</Typography>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <CustomFormLabel htmlFor="locationTrackingDuration">Tracking Window (Minutes)</CustomFormLabel>
+            <CustomTextField
+              id="locationTrackingDuration"
+              name="locationTrackingDuration"
+              type="number"
+              value={form.locationTrackingDuration}
+              onChange={handleChange}
+              fullWidth
+              placeholder="e.g. 15"
+            />
+            <Typography variant="caption" color="textSecondary">Max duration to track after journey starts.</Typography>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <CustomFormLabel htmlFor="isLocationTrackingEnabled">Live Tracking Status</CustomFormLabel>
+            <Box mt={1}>
+              <select
+                id="isLocationTrackingEnabled"
+                name="isLocationTrackingEnabled"
+                value={form.isLocationTrackingEnabled}
+                onChange={(e) => setForm({ ...form, isLocationTrackingEnabled: e.target.value === 'true' })}
+                style={{ width: '100%', height: '40px', borderRadius: '4px', border: '1px solid #ced4da', padding: '0 10px' }}
+              >
+                <option value={true}>Enabled</option>
+                <option value={false}>Disabled</option>
+              </select>
+            </Box>
+          </Grid>
+        </Grid>
+
+        {/* ── Notification Sounds Section ── */}
+        <Divider sx={{ my: 4 }} />
+        <Typography variant="h6" sx={{ mb: 2, fontWeight: 700, color: '#0d5959', display: 'flex', alignItems: 'center', gap: 1 }}>
+          🔔 Notification Sounds
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+          Select the default notification tone for each app. These tones are pre-bundled in the app and will play even when the phone is locked.
+        </Typography>
+        <Grid container spacing={3} sx={{ mb: 2 }}>
+          {/* Customer App Sound */}
+          <Grid item xs={12} md={6}>
+            <Card variant="outlined" sx={{ borderRadius: 2, border: '1px solid #0d595940' }}>
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, color: '#0d5959' }}>
+                  📱 Customer App Sound
+                </Typography>
+                <FormControl fullWidth>
+                  <InputLabel>Customer Notification Sound</InputLabel>
+                  <Select
+                    label="Customer Notification Sound"
+                    value={form.customerNotificationSound}
+                    onChange={(e) => setForm({ ...form, customerNotificationSound: e.target.value })}
+                  >
+                    {availableSounds.map(s => (
+                      <MenuItem key={s.value} value={s.value}>
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{s.label}</Typography>
+                          <Typography variant="caption" color="text.secondary">{s.description}</Typography>
+                        </Box>
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <Box mt={2}>
+                  <Chip
+                    label={`Current: ${availableSounds.find(s => s.value === form.customerNotificationSound)?.label || 'Default'}`}
+                    sx={{ backgroundColor: '#e8f5f5', color: '#0d5959', fontWeight: 600 }}
+                  />
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Provider/Partner App Sound */}
+          <Grid item xs={12} md={6}>
+            <Card variant="outlined" sx={{ borderRadius: 2, border: '1px solid #0d595940' }}>
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 2, color: '#0d5959' }}>
+                  🤝 Partner App Sound
+                </Typography>
+                <FormControl fullWidth>
+                  <InputLabel>Partner Notification Sound</InputLabel>
+                  <Select
+                    label="Partner Notification Sound"
+                    value={form.providerNotificationSound}
+                    onChange={(e) => setForm({ ...form, providerNotificationSound: e.target.value })}
+                  >
+                    {availableSounds.map(s => (
+                      <MenuItem key={s.value} value={s.value}>
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{s.label}</Typography>
+                          <Typography variant="caption" color="text.secondary">{s.description}</Typography>
+                        </Box>
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <Box mt={2}>
+                  <Chip
+                    label={`Current: ${availableSounds.find(s => s.value === form.providerNotificationSound)?.label || 'Default'}`}
+                    sx={{ backgroundColor: '#e8f5f5', color: '#0d5959', fontWeight: 600 }}
+                  />
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Upload Custom Sound Card */}
+          <Grid item xs={12}>
+            <Card variant="outlined" sx={{ borderRadius: 2, border: '1px solid #0d595940' }}>
+              <CardContent>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1, color: '#0d5959' }}>
+                  🎵 Upload Custom Notification Sound (.mp3)
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+                  Filename will be automatically sanitized (lowercase, alphanumeric, underscores, prefixed with "sound_").
+                </Typography>
+                <Grid container spacing={2} alignItems="center">
+                  <Grid item xs={12} sm={8}>
+                    <input
+                      type="file"
+                      accept=".mp3"
+                      ref={soundInputRef}
+                      disabled={soundUploading}
+                      onChange={(e) => setSoundFile(e.target.files[0])}
+                      style={{ width: '100%', padding: '8px', border: '1px solid #ced4da', borderRadius: '4px' }}
+                    />
+                  </Grid>
+                  <Grid item xs={12} sm={4}>
+                    <Button
+                      variant="contained"
+                      color="secondary"
+                      onClick={handleSoundUpload}
+                      disabled={soundUploading || !soundFile}
+                      fullWidth
+                      startIcon={soundUploading ? <CircularProgress size={20} color="inherit" /> : null}
+                    >
+                      {soundUploading ? 'Uploading...' : 'Upload Sound'}
+                    </Button>
+                  </Grid>
+                </Grid>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
         <Box sx={{ textAlign: 'right', p: 2, mt: 2 }}>
           {rolesAndPermission.global_settings_edit === true ||
             rolesAndPermission.accessAll === true ? (

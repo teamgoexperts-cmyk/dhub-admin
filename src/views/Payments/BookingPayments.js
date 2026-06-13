@@ -17,11 +17,14 @@ import {
   Typography,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
+import { IconDownload } from '@tabler/icons-react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import { ToastContainer, toast } from 'react-toastify';
 import { URLS } from '../../Url';
 import { formatCurrency, formatDateTime, getAuthHeaders } from './financeUtils';
+import { exportRowsToExcel } from 'src/utils/tableExport';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Booking Payments' }];
 
@@ -48,67 +51,94 @@ const BookingPayments = () => {
   const [flowType, setFlowType] = useState('');
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailRow, setDetailRow] = useState(null);
+  const [selectionModel, setSelectionModel] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+
+  const fetchRows = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const [verifiedResponse, professionalResponse] = await Promise.all([
+        axios.get(URLS.GetVerifiedPartnerOrders, {
+          headers: getAuthHeaders(),
+          params: { limit: 100, page: 1 },
+        }),
+        axios.get(URLS.GetProfessionalOrders, {
+          headers: getAuthHeaders(),
+          params: { limit: 100, page: 1 },
+        }),
+      ]);
+
+      const verifiedRows = (verifiedResponse.data?.data || []).map((item) => ({
+        id: `verified-${item._id}`,
+        flowType: 'Verified Partner',
+        orderId: item.orderId || item._id,
+        serviceName: item.service?.serviceName || 'N/A',
+        customerName: item.user?.name || 'N/A',
+        providerName: item.provider?.businessName || item.provider?.name || 'Unassigned',
+        amount: item.totalAmount || item.amount || 0,
+        paymentStatus: item.paymentStatus || 'pending',
+        paymentMethod: item.paymentMethod || 'N/A',
+        bookingStatus: item.status || 'N/A',
+        sourceOfLead: item.sourceOfLead || 'App',
+        createdAt: item.createdAt,
+      }));
+
+      const professionalRows = (professionalResponse.data?.data || []).map((item) => ({
+        id: `professional-${item._id}`,
+        flowType: 'Professional',
+        orderId: item.orderId || item._id,
+        serviceName:
+          item.provider?.providerType ||
+          item.provider?.providerServiceName ||
+          item.serviceName ||
+          'N/A',
+        customerName: item.userId?.name || item.userName || 'N/A',
+        providerName:
+          item.provider?.businessName || item.provider?.providerName || item.providerName || 'N/A',
+        amount: item.totalAmount || item.amount || 0,
+        paymentStatus: item.paymentStatus || 'pending',
+        paymentMethod: item.paymentMethod || 'N/A',
+        bookingStatus: item.orderStatus || 'N/A',
+        sourceOfLead: item.sourceOfLead || 'App',
+        createdAt: item.createdAt,
+      }));
+
+      setRows([...verifiedRows, ...professionalRows]);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to load booking payments');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchRows = async () => {
-      setLoading(true);
-      try {
-        const [verifiedResponse, professionalResponse] = await Promise.all([
-          axios.get(URLS.GetVerifiedPartnerOrders, {
-            headers: getAuthHeaders(),
-            params: { limit: 100, page: 1 },
-          }),
-          axios.get(URLS.GetProfessionalOrders, {
-            headers: getAuthHeaders(),
-            params: { limit: 100, page: 1 },
-          }),
-        ]);
-
-        const verifiedRows = (verifiedResponse.data?.data || []).map((item) => ({
-          id: `verified-${item._id}`,
-          flowType: 'Verified Partner',
-          orderId: item.orderId || item._id,
-          serviceName: item.service?.serviceName || 'N/A',
-          customerName: item.user?.name || 'N/A',
-          providerName: item.provider?.businessName || item.provider?.name || 'Unassigned',
-          amount: item.totalAmount || item.amount || 0,
-          paymentStatus: item.paymentStatus || 'pending',
-          paymentMethod: item.paymentMethod || 'N/A',
-          bookingStatus: item.status || 'N/A',
-          sourceOfLead: item.sourceOfLead || 'App',
-          createdAt: item.createdAt,
-        }));
-
-        const professionalRows = (professionalResponse.data?.data || []).map((item) => ({
-          id: `professional-${item._id}`,
-          flowType: 'Professional',
-          orderId: item.orderId || item._id,
-          serviceName:
-            item.provider?.providerType ||
-            item.provider?.providerServiceName ||
-            item.serviceName ||
-            'N/A',
-          customerName: item.userId?.name || item.userName || 'N/A',
-          providerName:
-            item.provider?.businessName || item.provider?.providerName || item.providerName || 'N/A',
-          amount: item.totalAmount || item.amount || 0,
-          paymentStatus: item.paymentStatus || 'pending',
-          paymentMethod: item.paymentMethod || 'N/A',
-          bookingStatus: item.orderStatus || 'N/A',
-          sourceOfLead: item.sourceOfLead || 'App',
-          createdAt: item.createdAt,
-        }));
-
-        setRows([...verifiedRows, ...professionalRows]);
-      } catch (error) {
-        toast.error(error.response?.data?.message || 'Failed to load booking payments');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchRows();
-  }, []);
+  }, [fetchRows]);
+
+  const handleBulkDelete = () => {
+    if (!selectionModel.length) return;
+    setConfirmDialogOpen(true);
+  };
+
+  const confirmBulkDelete = async () => {
+    setConfirmDialogOpen(false);
+    setBulkDeleting(true);
+    try {
+      const response = await axios.post(
+        URLS.BulkDeleteBookingPayments,
+        { recordIds: selectionModel },
+        { headers: getAuthHeaders() },
+      );
+      toast.success(response.data?.message || 'Deleted successfully');
+      setSelectionModel([]);
+      fetchRows();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to delete records');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
 
   const filteredRows = useMemo(() => {
     return rows.filter((item) => {
@@ -124,6 +154,28 @@ const BookingPayments = () => {
       return matchesSearch && matchesPaymentStatus && matchesFlow;
     });
   }, [flowType, paymentStatus, rows, search]);
+
+  const handleExportExcel = () => {
+    exportRowsToExcel({
+      rows: filteredRows,
+      fileName: `booking-payments-${new Date().toISOString().slice(0, 10)}.xls`,
+      columns: [
+        { label: 'S.No', value: (_row, index) => index + 1 },
+        { label: 'Booking ID', value: 'orderId' },
+        { label: 'Flow', value: 'flowType' },
+        { label: 'Service', value: 'serviceName' },
+        { label: 'Customer', value: 'customerName' },
+        { label: 'Provider', value: 'providerName' },
+        { label: 'Amount', value: (row) => formatCurrency(row.amount) },
+        { label: 'Payment', value: 'paymentStatus' },
+        { label: 'Method', value: 'paymentMethod' },
+        { label: 'Source', value: 'sourceOfLead' },
+        { label: 'Created', value: (row) => formatDateTime(row.createdAt) },
+        { label: 'Booking Status', value: 'bookingStatus' },
+      ],
+    });
+    toast.success('Excel download started');
+  };
 
   const columns = [
     {
@@ -251,14 +303,38 @@ const BookingPayments = () => {
             <MenuItem value="pending">Pending</MenuItem>
             <MenuItem value="failed">Failed</MenuItem>
           </Select>
+          <Box sx={{ flex: 1 }} />
+          <Stack direction="row" spacing={1}>
+            <Button variant="contained" startIcon={<IconDownload size={18} />} onClick={handleExportExcel} disabled={loading || filteredRows.length === 0} sx={excelButtonSx}>
+              Excel
+            </Button>
+            <Button variant="outlined" onClick={fetchRows}>
+              Refresh
+            </Button>
+            {selectionModel.length > 0 && (
+              <Button
+                variant="contained"
+                color="error"
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting}
+              >
+                Delete ({selectionModel.length})
+              </Button>
+            )}
+          </Stack>
         </Stack>
         <Box sx={{ width: '100%', p: 2 }}>
           <DataGrid
             autoHeight
+            checkboxSelection
             disableRowSelectionOnClick
             rows={filteredRows}
             columns={columns}
             loading={loading}
+            onRowSelectionModelChange={(newSelectionModel) => {
+              setSelectionModel(newSelectionModel);
+            }}
+            rowSelectionModel={selectionModel}
             initialState={{
               pagination: {
                 paginationModel: { pageSize: 10 },
@@ -323,6 +399,46 @@ const BookingPayments = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDetailOpen(false)}>Close</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Bulk Delete Confirm Dialog */}
+      <Dialog
+        open={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ textAlign: 'center', pb: 1 }}>
+          <Typography variant="h5" color="error">
+            Confirm Deletion
+          </Typography>
+        </DialogTitle>
+        <DialogContent sx={{ textAlign: 'center', py: 2 }}>
+          <Typography variant="body1">
+            Are you sure you want to delete <strong>{selectionModel.length}</strong> selected booking records?
+          </Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+            This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: 'center', p: 3, pt: 0 }}>
+          <Button
+            onClick={() => setConfirmDialogOpen(false)}
+            variant="outlined"
+            sx={{ minWidth: 100 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={confirmBulkDelete}
+            variant="contained"
+            color="error"
+            sx={{ minWidth: 100 }}
+            autoFocus
+          >
+            Delete
+          </Button>
         </DialogActions>
       </Dialog>
     </PageContainer>

@@ -17,11 +17,14 @@ import {
   Typography,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
+import { IconDownload } from '@tabler/icons-react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import { ToastContainer, toast } from 'react-toastify';
 import { URLS } from '../../Url';
 import { formatCurrency, formatDateTime, getAuthHeaders } from './financeUtils';
+import { exportRowsToExcel } from 'src/utils/tableExport';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Wallet' }];
 
@@ -30,10 +33,31 @@ const DetailRow = ({ label, value }) => (
     <Typography variant="caption" color="text.secondary">
       {label}
     </Typography>
-    <Typography variant="body2" fontWeight={600}>
-      {value || '-'}
-    </Typography>
+    {React.isValidElement(value) ? (
+      value
+    ) : (
+      <Typography variant="body2" fontWeight={600}>
+        {value ?? '-'}
+      </Typography>
+    )}
   </Box>
+);
+
+const getRoleLabel = (role) => {
+  const normalized = String(role || '').toLowerCase();
+  if (normalized === 'user') return 'Customer';
+  if (normalized === 'provider') return 'Partner';
+  if (normalized === 'admin') return 'Admin';
+  return role || 'N/A';
+};
+
+const RoleChip = ({ role }) => (
+  <Chip
+    size="small"
+    label={getRoleLabel(role)}
+    sx={{ height: 20, fontSize: '0.7rem', textTransform: 'capitalize' }}
+    variant="outlined"
+  />
 );
 
 const WalletLedger = () => {
@@ -45,33 +69,81 @@ const WalletLedger = () => {
   const [event, setEvent] = useState('');
   const [status, setStatus] = useState('');
   const [selectedRow, setSelectedRow] = useState(null);
+  const [selectionModel, setSelectionModel] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+
+  const fetchLedger = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get(URLS.GetFinanceWalletLedger, {
+        headers: getAuthHeaders(),
+        params: {
+          searchQuery: search,
+          role,
+          event,
+          status,
+          page: 1,
+          limit: 200,
+        },
+      });
+      setRows(response.data?.data || []);
+      setSummary(response.data?.summary || null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to load wallet ledger');
+    } finally {
+      setLoading(false);
+    }
+  }, [event, role, search, status]);
 
   useEffect(() => {
-    const fetchLedger = async () => {
-      setLoading(true);
-      try {
-        const response = await axios.get(URLS.GetFinanceWalletLedger, {
-          headers: getAuthHeaders(),
-          params: {
-            searchQuery: search,
-            role,
-            event,
-            status,
-            page: 1,
-            limit: 200,
-          },
-        });
-        setRows(response.data?.data || []);
-        setSummary(response.data?.summary || null);
-      } catch (error) {
-        toast.error(error.response?.data?.message || 'Failed to load wallet ledger');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchLedger();
-  }, [event, role, search, status]);
+  }, [fetchLedger]);
+
+  const handleBulkDelete = () => {
+    if (!selectionModel.length) return;
+    setConfirmDialogOpen(true);
+  };
+
+  const confirmBulkDelete = async () => {
+    setConfirmDialogOpen(false);
+    setBulkDeleting(true);
+    try {
+      const response = await axios.post(
+        URLS.BulkDeleteWalletTransactions,
+        { recordIds: selectionModel },
+        { headers: getAuthHeaders() },
+      );
+      toast.success(response.data?.message || 'Deleted successfully');
+      setSelectionModel([]);
+      fetchLedger();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to delete records');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleExportExcel = () => {
+    exportRowsToExcel({
+      rows,
+      fileName: `wallet-ledger-${new Date().toISOString().slice(0, 10)}.xls`,
+      columns: [
+        { label: 'S.No', value: (_row, index) => index + 1 },
+        { label: 'Created', value: (row) => formatDateTime(row.createdAt) },
+        { label: 'Wallet Owner', value: 'ownerName' },
+        { label: 'Role', value: (row) => getRoleLabel(row.wallet?.userRole || row.userRole) },
+        { label: 'Contact', value: (row) => row.ownerEmail || row.ownerPhone || row.wallet?.walletId || '' },
+        { label: 'Event', value: 'event' },
+        { label: 'Type', value: 'transactionType' },
+        { label: 'Amount', value: (row) => formatCurrency(row.amount) },
+        { label: 'Status', value: 'status' },
+        { label: 'Reference ID', value: 'referenceId' },
+        { label: 'Remark', value: 'remark' },
+      ],
+    });
+    toast.success('Excel download started');
+  };
 
   const columns = useMemo(
     () => [
@@ -97,26 +169,17 @@ const WalletLedger = () => {
         headerName: 'Wallet Owner',
         width: 360,
         renderCell: (params) => (
-          <Box>
-            <Typography variant="body2" fontWeight={700}>
-              {params.row.ownerName || 'Unknown'}
-            </Typography>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Typography variant="body2" fontWeight={700}>
+                {params.row.ownerName || 'Unknown'}
+              </Typography>
+              <RoleChip role={params.row.wallet?.userRole || params.row.userRole} />
+            </Box>
             <Typography variant="caption" color="text.secondary">
               {params.row.ownerEmail || params.row.ownerPhone || params.row.wallet?.walletId}
             </Typography>
           </Box>
-        ),
-      },
-      {
-        field: 'walletRole',
-        headerName: 'Role',
-        width: 110,
-        renderCell: (params) => (
-          <Chip
-            size="small"
-            label={params.row.wallet?.userRole || 'N/A'}
-            sx={{ textTransform: 'capitalize' }}
-          />
         ),
       },
       {
@@ -144,9 +207,9 @@ const WalletLedger = () => {
             color={
               params.value === 'success'
                 ? 'success'
-              : params.value === 'pending'
-                  ? 'warning'
-                  : 'error'
+                : params.value === 'pending'
+                ? 'warning'
+                : 'error'
             }
           />
         ),
@@ -228,10 +291,30 @@ const WalletLedger = () => {
             <MenuItem value="failed">Failed</MenuItem>
             <MenuItem value="reversed">Reversed</MenuItem>
           </Select>
+          <Box sx={{ flex: 1 }} />
+          <Stack direction="row" spacing={1}>
+            <Button variant="contained" startIcon={<IconDownload size={18} />} onClick={handleExportExcel} disabled={loading || rows.length === 0} sx={excelButtonSx}>
+              Excel
+            </Button>
+            <Button variant="outlined" onClick={fetchLedger}>
+              Refresh
+            </Button>
+            {selectionModel.length > 0 && (
+              <Button
+                variant="contained"
+                color="error"
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting}
+              >
+                Delete ({selectionModel.length})
+              </Button>
+            )}
+          </Stack>
         </Stack>
         <Box sx={{ width: '100%', p: 2 }}>
           <DataGrid
             autoHeight
+            checkboxSelection
             disableRowSelectionOnClick
             rows={rows}
             getRowId={(row) =>
@@ -241,6 +324,10 @@ const WalletLedger = () => {
             }
             columns={columns}
             loading={loading}
+            onRowSelectionModelChange={(newSelectionModel) => {
+              setSelectionModel(newSelectionModel);
+            }}
+            rowSelectionModel={selectionModel}
             initialState={{
               pagination: {
                 paginationModel: { pageSize: 10 },
@@ -256,12 +343,21 @@ const WalletLedger = () => {
           {selectedRow ? (
             <Stack spacing={1}>
               <DetailRow label="Created" value={formatDateTime(selectedRow.createdAt)} />
-              <DetailRow label="Wallet Owner" value={selectedRow.ownerName} />
+              <DetailRow
+                label="Wallet Owner"
+                value={
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+                    <Typography variant="body2" fontWeight={700}>
+                      {selectedRow.ownerName || 'Unknown'}
+                    </Typography>
+                    <RoleChip role={selectedRow.wallet?.userRole || selectedRow.userRole} />
+                  </Box>
+                }
+              />
               <DetailRow
                 label="Owner Contact"
                 value={selectedRow.ownerEmail || selectedRow.ownerPhone || selectedRow.wallet?.walletId}
               />
-              <DetailRow label="Role" value={selectedRow.wallet?.userRole || 'N/A'} />
               <DetailRow label="Event" value={selectedRow.event} />
               <DetailRow label="Type" value={selectedRow.transactionType} />
               <DetailRow label="Amount" value={formatCurrency(selectedRow.amount)} />
@@ -277,9 +373,48 @@ const WalletLedger = () => {
           <Button onClick={() => setSelectedRow(null)}>Close</Button>
         </DialogActions>
       </Dialog>
+
+      {/* Bulk Delete Confirm Dialog */}
+      <Dialog
+        open={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ textAlign: 'center', pb: 1 }}>
+          <Typography variant="h5" color="error">
+            Confirm Deletion
+          </Typography>
+        </DialogTitle>
+        <DialogContent sx={{ textAlign: 'center', py: 2 }}>
+          <Typography variant="body1">
+            Are you sure you want to delete <strong>{selectionModel.length}</strong> selected wallet transactions?
+          </Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+            This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: 'center', p: 3, pt: 0 }}>
+          <Button
+            onClick={() => setConfirmDialogOpen(false)}
+            variant="outlined"
+            sx={{ minWidth: 100 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={confirmBulkDelete}
+            variant="contained"
+            color="error"
+            sx={{ minWidth: 100 }}
+            autoFocus
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </PageContainer>
   );
 };
 
 export default WalletLedger;
-

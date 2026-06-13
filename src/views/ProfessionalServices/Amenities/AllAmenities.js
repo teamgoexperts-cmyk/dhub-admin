@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { URLS } from 'src/Url';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import CustomFormLabel from '../../../components/forms/theme-elements/CustomFormLabel';
-import { IconPlus, IconEdit, IconTrash, IconEye } from '@tabler/icons-react';
+import { IconPlus, IconEdit, IconTrash, IconEye, IconDownload } from '@tabler/icons-react';
 import PageContainer from 'src/components/container/PageContainer';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -31,6 +31,8 @@ import { useTheme } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import axios from 'axios';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Amenities' }];
 
@@ -243,37 +245,41 @@ const AllAmenities = () => {
     }
 
     setLoading(true);
-    let successCount = 0;
-    let errorCount = 0;
-
     try {
-      for (const amenity of selectedAmenities) {
-        try {
-          const id = amenity._id || amenity.id; // amenity is from 'rows' which has everything
-          await axios.delete(
-            `${URLS.DeleteAmenity}${id}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
-          successCount++;
-        } catch (error) {
-          errorCount++;
-          console.error(`Failed to delete amenity:`, error);
-        }
-      }
-
-      if (successCount > 0) {
-        toast.success(`Successfully deleted ${successCount} amenity(ies).`);
-      }
-      if (errorCount > 0) {
-        toast.error(`Failed to delete ${errorCount} amenity(ies).`);
-      }
-
+      const res = await axios.post(
+        URLS.BulkDeleteProfessionalAmenities,
+        { ids: selectedAmenities.map((amenity) => amenity._id) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      toast.success(res.data.message || `Successfully deleted ${selectedAmenities.length} amenity(ies).`);
       setSelectionModel([]);
       getData();
     } catch (error) {
-      toast.error('An error occurred during bulk delete.');
+      toast.error(error.response?.data?.message || 'An error occurred during bulk delete.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProfessionalAmenities, {
+        params: {
+          searchQuery: search,
+          serviceId: currentTab === 'all' ? '' : currentTab,
+        },
+        responseType: 'blob',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      downloadExcelBlob(res.data, `professional-amenities-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Export failed');
     } finally {
       setLoading(false);
     }
@@ -651,6 +657,16 @@ const AllAmenities = () => {
               sx={{ minWidth: { xs: 110, sm: 250 }, bgcolor: 'background.paper' }}
               aria-label="Search Amenities"
             />
+
+            <Button
+              variant="contained"
+              disabled={loading}
+              onClick={handleExport}
+              startIcon={<IconDownload size={18} />}
+              sx={excelButtonSx}
+            >
+              Export
+            </Button>
 
             {/* Bulk Status Update Button */}
             {(rolesAndPermission.all_amenities_edit || rolesAndPermission.accessAll) && (

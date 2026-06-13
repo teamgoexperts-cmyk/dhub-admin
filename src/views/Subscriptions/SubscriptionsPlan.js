@@ -31,6 +31,7 @@ import { useTheme } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 import { URLS } from '../../Url';
 import axios from 'axios';
+import ImageHoverPreview from 'src/components/shared/ImageHoverPreview';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'SubscriptionsPlan' }];
 const ROLE_OPTIONS = [
@@ -1012,10 +1013,12 @@ const SubscriptionsPlan = () => {
         flex: 1,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={2}>
-            <Avatar
-              src={(URLS.FileBase + params.row.image).replace(/\\/g, '/')}
+            <ImageHoverPreview
+              imagePath={params.row.image}
               alt={params.row.name}
-              sx={{ width: 40, height: 40 }}
+              row={params.row}
+              fallback={params.row.name?.charAt(0)?.toUpperCase()}
+              avatarSx={{ width: 40, height: 40 }}
             />
             <Typography variant="body2">{params.row.name}</Typography>
           </Box>

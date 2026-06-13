@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { URLS } from '../../../Url';
@@ -33,6 +33,7 @@ import {
   Star,
   Phone,
   Assignment,
+  WarningAmber,
 } from '@mui/icons-material';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from '../../../components/container/PageContainer';
@@ -48,6 +49,22 @@ const asArray = (value) => {
   if (value == null) return [];
   if (Array.isArray(value)) return value;
   return [value];
+};
+
+const textValue = (value) => {
+  if (value == null) return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (typeof value === 'object') {
+    return (
+      value.cityName ||
+      value.addressCityName ||
+      value.name ||
+      value.city ||
+      value.address ||
+      ''
+    );
+  }
+  return String(value);
 };
 
 /** Admin ondemandcategory / ondemandsubcategory APIs use these keys (not `data`). */
@@ -69,7 +86,8 @@ const isActiveOndemandRow = (row) => {
 const AssignServiceProviders = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { orderIds, location: bookingLocation, addressDetails, bookingType, returnPath } = location.state || {};
+  const { orderIds, location: bookingLocation, addressDetails, bookingType, returnPath, orderDetails: stateOrderDetails } = location.state || {};
+  const isAuthorisedBooking = bookingType === 'authorised-booking';
 
   const authData = JSON.parse(localStorage.getItem('user'));
   const token = authData?.token;
@@ -101,6 +119,23 @@ const AssignServiceProviders = () => {
   const fetchBookingDetails = async () => {
     try {
       let response;
+      if (isAuthorisedBooking) {
+        const booking = stateOrderDetails || {};
+        setOrderDetails(booking);
+        const newFilters = {
+          ...filters,
+          cityId: booking.cityId?._id || booking.cityId || '',
+          cityName: textValue(booking.cityName),
+          categoryId: booking.categoryId?._id || booking.categoryId || '',
+          subcategoryId: '',
+          serviceId: '',
+        };
+        setFilters(newFilters);
+        setSubcategories([]);
+        setServices([]);
+        return;
+      }
+
       if (bookingType === 'crm-website') {
         const url = `${URLS.GetCRMWebsiteBookingById}${orderIds[0]}`;
         response = await axios.get(url, {
@@ -131,6 +166,8 @@ const AssignServiceProviders = () => {
           serviceId: booking.serviceId?._id || booking.serviceId || booking.service?._id || booking.service || '',
         };
         setFilters(newFilters);
+        // Pre-load subcategory/service dropdown options so they're ready when admin filters,
+        // but do NOT re-fetch providers here — initial load already fetched all providers.
         if (newFilters.categoryId) {
           await fetchSubcategories(newFilters.categoryId);
         } else {
@@ -141,7 +178,6 @@ const AssignServiceProviders = () => {
         } else {
           setServices([]);
         }
-        fetchServiceProviders(newFilters);
       }
     } catch (error) {
       console.error('Error fetching booking details:', error);
@@ -277,19 +313,40 @@ const AssignServiceProviders = () => {
     setFilters(cleared);
     setSubcategories([]);
     setServices([]);
-    fetchServiceProviders(cleared);
+    setProviderMode('all');
+    fetchServiceProviders(cleared, 'all');
   };
 
   const [isFallback, setIsFallback] = useState(false);
   const [orderDetails, setOrderDetails] = useState(null);
+  const [providerMode, setProviderMode] = useState(isAuthorisedBooking ? 'service-center' : 'all'); // 'all' | 'service-center'
 
-  const fetchServiceProviders = async (currentFilters = filters) => {
+  const fetchServiceProviders = async (currentFilters = filters, mode = providerMode) => {
     setLoading(true);
     setIsFallback(false);
     try {
       let response;
 
-      if (bookingType === 'crm-website') {
+      if (isAuthorisedBooking) {
+        const payload = {
+          bookingId: orderIds[0],
+          ...currentFilters,
+          providerMode: mode || 'service-center',
+        };
+
+        Object.keys(payload).forEach((key) => {
+          if (payload[key] === '' || payload[key] === null) {
+            delete payload[key];
+          }
+        });
+
+        response = await axios.post(URLS.GetAutherisedBookingProviders, payload, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
+      } else if (bookingType === 'crm-website') {
         // For website bookings, pass filters like we do for regular CRM bookings
         const payload = {
           bookingId: orderIds[0],
@@ -313,6 +370,7 @@ const AssignServiceProviders = () => {
         const payload = {
           bookingId: orderIds[0],
           ...currentFilters,
+          ...(mode === 'service-center' ? { providerMode: 'service-center' } : mode === 'verified-partner' ? { providerMode: 'verified-partner' } : {}),
         };
 
         // Clean empty strings
@@ -336,6 +394,8 @@ const AssignServiceProviders = () => {
 
         if (response.data.message && response.data.message.toLowerCase().includes('all active')) {
           setIsFallback(true);
+        } else {
+          setIsFallback(false);
         }
 
         toast.success(`Found ${list.length} service providers`);
@@ -377,7 +437,30 @@ const AssignServiceProviders = () => {
 
     setSending(true);
     try {
-      if (bookingType === 'crm-website') {
+      if (isAuthorisedBooking) {
+        const response = await axios.put(
+          `${URLS.AssignAutherisedBookingToProvider}/${orderIds[0]}`,
+          {
+            providerIds: selectedProviders,
+            statusTextMessage: 'Booking sent to partner',
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+
+        if (response.data.success) {
+          toast.success(`Successfully assigned to ${selectedProviders.length} partner(s)`);
+          setTimeout(() => {
+            navigate(returnPath || '/dhub-centers/autherised-bookings');
+          }, 2000);
+        } else {
+          toast.error(response.data.message || 'Assignment failed');
+        }
+      } else if (bookingType === 'crm-website') {
         // CRM Website bookings use a different API â€” assign all providers at once
         const response = await axios.post(
           URLS.AssignWebsiteBookingToProvider,
@@ -454,7 +537,15 @@ const AssignServiceProviders = () => {
   };
 
   // ... Helper to display address ...
-  const displayAddress = bookingLocation || (addressDetails ? `${addressDetails.addressArea}, ${addressDetails.addressCityName}` : '');
+  const displayAddress = (() => {
+    const locationText = textValue(bookingLocation);
+    if (locationText) return locationText;
+    if (!addressDetails) return '';
+    return [
+      textValue(addressDetails.addressArea),
+      textValue(addressDetails.addressCityName || addressDetails.cityName),
+    ].filter(Boolean).join(', ');
+  })();
 
   const filteredProviders = asArray(serviceProviders).filter((provider) => {
     const fullName = `${provider.firstName || ''} ${provider.lastName || ''}`.toLowerCase();
@@ -485,8 +576,43 @@ const AssignServiceProviders = () => {
       <ToastContainer position="top-right" autoClose={3000} />
 
       {/* Header */}
-      <Box display="flex" alignItems="center" gap={2} mb={3}>
-        <IconButton
+      <Box display="flex" alignItems="center" justifyContent="space-between" gap={2} mb={3}>
+        <Box display="flex" alignItems="center" gap={2}>
+          <IconButton
+            onClick={() => {
+              if (location.state?.returnPath) {
+                navigate(location.state.returnPath);
+              } else {
+                navigate('/verified-partners-crm/accepted-orders');
+              }
+            }}
+            className="transition-all duration-300 hover:scale-110 hover:bg-gray-100"
+          >
+            <ArrowBack />
+          </IconButton>
+          <Box>
+            <Typography variant="h4" fontWeight="600">
+              Send to Service Providers
+            </Typography>
+            <Box display="flex" alignItems="center" gap={1} mt={0.5}>
+              <Typography variant="body2" color="text.secondary">
+                Selected Orders: {orderIds?.length || 0}
+              </Typography>
+              {displayAddress && (
+                <>
+                  <Typography color="text.secondary">|</Typography>
+                  <Typography variant="body2" color="primary" fontWeight={600}>
+                    {displayAddress}
+                  </Typography>
+                </>
+              )}
+            </Box>
+          </Box>
+        </Box>
+
+        {/* Cancel button — top right */}
+        <Button
+          variant="outlined"
           onClick={() => {
             if (location.state?.returnPath) {
               navigate(location.state.returnPath);
@@ -494,28 +620,76 @@ const AssignServiceProviders = () => {
               navigate('/verified-partners-crm/accepted-orders');
             }
           }}
-          className="transition-all duration-300 hover:scale-110 hover:bg-gray-100"
+          disabled={sending}
+          sx={{
+            borderRadius: '10px',
+            textTransform: 'none',
+            fontWeight: 600,
+            px: 3,
+            color: '#007367',
+            borderColor: '#007367',
+            '&:hover': { borderColor: '#006157', backgroundColor: 'rgba(0,115,103,0.04)' },
+          }}
         >
-          <ArrowBack />
-        </IconButton>
-        <Box>
-          <Typography variant="h4" fontWeight="600">
-            Send to Service Providers
-          </Typography>
-          <Box display="flex" alignItems="center" gap={1} mt={0.5}>
-            <Typography variant="body2" color="text.secondary">
-              Selected Orders: {orderIds?.length || 0}
-            </Typography>
-            {displayAddress && (
-              <>
-                <Typography color="text.secondary">|</Typography>
-                <Typography variant="body2" color="primary" fontWeight={600} display="flex" alignItems="center" gap={0.5}>
-                  ðŸ“ {displayAddress}
-                </Typography>
-              </>
+          Cancel
+        </Button>
+      </Box>
+
+      {/* Provider Mode Toggle */}
+      <Box display="flex" gap={1.5} mb={2}>
+        {[
+          { key: 'all', label: 'All Providers' },
+          { key: 'service-center', label: 'Service Centers' },
+          { key: 'verified-partner', label: 'Verified Partners' },
+        ].map(({ key, label }) => (
+          <Button
+            key={key}
+            variant={providerMode === key ? 'contained' : 'outlined'}
+            onClick={() => {
+              if (providerMode !== key) {
+                const emptyFilters = { cityId: '', cityName: '', categoryId: '', subcategoryId: '', serviceId: '' };
+                setProviderMode(key);
+                setSelectedProviders([]);
+                setFilters(emptyFilters);
+                setSubcategories([]);
+                setServices([]);
+                fetchServiceProviders(emptyFilters, key);
+              }
+            }}
+            sx={{
+              borderRadius: '10px',
+              textTransform: 'none',
+              fontWeight: 600,
+              px: 3,
+              background: providerMode === key ? '#007367' : 'transparent',
+              borderColor: '#007367',
+              color: providerMode === key ? '#fff' : '#007367',
+              '&:hover': { background: providerMode === key ? '#006157' : 'rgba(0,115,103,0.06)', borderColor: '#007367' },
+            }}
+          >
+            {label}
+            {providerMode === key && !loading && (
+              <Box
+                component="span"
+                sx={{
+                  ml: 1,
+                  px: 0.8,
+                  py: 0.1,
+                  borderRadius: '10px',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  bgcolor: 'rgba(255,255,255,0.25)',
+                  color: 'inherit',
+                  minWidth: '20px',
+                  display: 'inline-block',
+                  textAlign: 'center',
+                }}
+              >
+                {asArray(serviceProviders).length}
+              </Box>
             )}
-          </Box>
-        </Box>
+          </Button>
+        ))}
       </Box>
 
       {/* Filters — ondemandcategories + ondemandsubcategories (verified partners) */}
@@ -546,7 +720,7 @@ const AssignServiceProviders = () => {
                 >
                   <MenuItem value=""><em>All Cities</em></MenuItem>
                   {asArray(cities).map((city) => (
-                    <MenuItem key={city._id} value={city._id}>{city.cityName || city.name || city.city}</MenuItem>
+                    <MenuItem key={city._id} value={city._id}>{textValue(city.cityName || city.name || city.city)}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
@@ -640,11 +814,12 @@ const AssignServiceProviders = () => {
         sx={{ padding: '24px', borderRadius: '16px', minHeight: '500px' }}
         className="transition-all duration-500 hover:shadow-2xl"
       >
-        {/* Fallback Warning */}
-        {isFallback && (
-          <Box mb={2} p={2} bgcolor="warning.light" borderRadius={2}>
+        {/* Fallback Warning — only when admin applied a filter but no local match found */}
+        {isFallback && (filters.cityId || filters.categoryId || filters.subcategoryId) && (
+          <Box mb={2} p={2} bgcolor="warning.light" borderRadius={2} display="flex" alignItems="center" gap={1}>
+            <WarningAmber sx={{ color: 'warning.dark', fontSize: 20 }} />
             <Typography variant="body2" color="warning.dark" fontWeight={600}>
-              âš ï¸ No local providers found. Showing all active providers.
+              No local providers found for the selected filters. Showing all active providers.
             </Typography>
           </Box>
         )}
@@ -700,7 +875,7 @@ const AssignServiceProviders = () => {
             asArray(filteredProviders).map((provider) => {
               const isSelected = selectedProviders.includes(provider._id);
               const fullName = `${provider.firstName || ''} ${provider.lastName || ''}`.trim();
-              const displayName = fullName || 'Unnamed Provider';
+              const displayName = provider.businessName || fullName || 'Unnamed Provider';
 
               return (
                 <Grid item xs={12} sm={6} md={3} key={provider._id}>
@@ -780,10 +955,10 @@ const AssignServiceProviders = () => {
                               let orderId = b.orderId;
                               if (!orderId) {
                                 const suffix = (orderIds?.[0]?.toString().slice(-8).toUpperCase()) || 'N/A';
-                                orderId = bookingType === 'crm-website' ? `D-HUB-W-${suffix}` : (suffix !== 'N/A' ? `D-HUB-${suffix}` : 'N/A');
+                                orderId = bookingType === 'crm-website' ? `D-HUB-W-${suffix}` : isAuthorisedBooking ? `D-HUB-AUTH-${suffix}` : (suffix !== 'N/A' ? `D-HUB-${suffix}` : 'N/A');
                               }
 
-                              const serviceName = b.ondemandservicesDetails?.name || b.serviceId?.serviceName || b.serviceId?.name || b.serviceName || s.serviceName || 'N/A';
+                              const serviceName = b.authorisedServiceName || b.ondemandservicesDetails?.name || b.serviceId?.serviceName || b.serviceId?.name || b.serviceName || s.serviceName || 'N/A';
                               // Category extraction with even more fallbacks for different booking types
                               const categoryName = b.categoryDetails?.name || b.categoryDetails?.categoryName || b.categoryId?.categoryName || b.categoryId?.name || b.categoryName || b.category?.name || b.category || s.categoryName || 'N/A';
                               const subcategoryName = b.subcategoryDetails?.name || b.subcategoryDetails?.subcategoryName || b.subcategoryId?.subcategoryName || b.subcategoryId?.name || b.subcategoryName || b.subcategory?.name || b.subcategory || s.subcategoryName || '';
@@ -808,7 +983,7 @@ const AssignServiceProviders = () => {
                               } else if (b.addressId) {
                                 fullAddress = b.addressId.address || `${b.addressId.addressArea || ''}, ${b.addressId.addressCityName || ''}`.trim();
                               } else if (b.cityName) {
-                                const city = b.cityInfo?.name || b.cityName || '';
+                                const city = textValue(b.cityInfo?.name || b.cityName || '');
                                 const cleanCity = (city && city.length > 20 && !city.includes(' ')) ? '' : city;
                                 fullAddress = `${b.message && b.message !== 'N/A' ? b.message + ', ' : ''}${cleanCity}${b.stateName ? ', ' + b.stateName : ''}`.trim();
                               }
@@ -941,20 +1116,30 @@ const AssignServiceProviders = () => {
                         </Box>
                       )}
 
-                      {/* Verified Badge */}
-                      {provider.isVerified && (
-                        <Chip
-                          label="Verified"
-                          size="small"
-                          color="success"
-                          sx={{
-                            mt: 1,
-                            fontSize: '0.7rem',
-                            height: '22px',
-                            fontWeight: 600
-                          }}
-                        />
-                      )}
+                      {/* Type Badge */}
+                      <Box display="flex" justifyContent="center" gap={0.5} flexWrap="wrap" mt={1}>
+                        {provider.type === 'verifiedPartner' && (
+                          <Chip
+                            label="Verified Partner"
+                            size="small"
+                            sx={{ fontSize: '0.7rem', height: '22px', fontWeight: 600, bgcolor: '#007367', color: '#fff' }}
+                          />
+                        )}
+                        {provider.type === 'serviceCenter' && (
+                          <Chip
+                            label="Service Center"
+                            size="small"
+                            sx={{ fontSize: '0.7rem', height: '22px', fontWeight: 600, bgcolor: '#1976d2', color: '#fff' }}
+                          />
+                        )}
+                        {provider.type === 'nearbyShop' && (
+                          <Chip
+                            label="Nearby Shop"
+                            size="small"
+                            sx={{ fontSize: '0.7rem', height: '22px', fontWeight: 600, bgcolor: '#ed6c02', color: '#fff' }}
+                          />
+                        )}
+                      </Box>
                     </CardContent>
                   </Card>
                 </Grid>
@@ -963,60 +1148,73 @@ const AssignServiceProviders = () => {
           )}
         </Grid>
 
-        {/* Action Buttons */}
-        {serviceProviders.length > 0 && (
-          <Box display="flex" justifyContent="flex-end" gap={2} mt={4} flexWrap="wrap">
-            <Button
-              variant="outlined"
-              onClick={() => {
-                if (location.state?.returnPath) {
-                  navigate(location.state.returnPath);
-                } else {
-                  navigate('/verified-partners-crm/accepted-orders');
-                }
-              }}
-              disabled={sending}
-              sx={{
-                borderRadius: '12px',
-                textTransform: 'none',
-                fontWeight: 600,
-                padding: '10px 24px',
-                color: '#007367',
-                borderColor: '#007367',
-                '&:hover': {
-                  borderColor: '#006157',
-                  backgroundColor: 'rgba(0, 115, 103, 0.04)',
-                },
-              }}
-            >
-              Cancel
-            </Button>
+        </Paper>
 
-            <Button
-              variant="contained"
-              onClick={handleSendOrders}
-              disabled={selectedProviders.length === 0 || sending}
-              startIcon={sending ? <CircularProgress size={20} /> : <Send />}
-              className="transition-all duration-300 hover:scale-105"
-              sx={{
-                borderRadius: '12px',
-                textTransform: 'none',
-                fontWeight: 600,
-                padding: '10px 32px',
-                background: '#007367',
-                '&:hover': {
-                  background: '#006157',
-                },
-              }}
-            >
-              {sending
-                ? 'Sending...'
-                : `Send to ${selectedProviders.length} Provider${selectedProviders.length !== 1 ? 's' : ''
-                }`}
-            </Button>
-          </Box>
-        )}
-      </Paper>
+      {/* Floating Send Button — appears when at least one provider is selected */}
+      {selectedProviders.length > 0 && (
+        <Box
+          display="flex"
+          gap={1.5}
+          sx={{
+            position: 'fixed',
+            bottom: 32,
+            right: 32,
+            zIndex: 1300,
+            animation: 'floatIn 0.25s ease-out',
+            '@keyframes floatIn': {
+              from: { opacity: 0, transform: 'translateY(20px)' },
+              to:   { opacity: 1, transform: 'translateY(0)' },
+            },
+          }}
+        >
+          <Button
+            variant="outlined"
+            onClick={() => setSelectedProviders([])}
+            sx={{
+              borderRadius: '50px',
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: '0.95rem',
+              px: 3,
+              py: 1.5,
+              color: '#fff',
+              borderColor: 'rgba(255,255,255,0.6)',
+              bgcolor: 'rgba(0,0,0,0.35)',
+              backdropFilter: 'blur(6px)',
+              '&:hover': { bgcolor: 'rgba(0,0,0,0.5)', borderColor: '#fff' },
+            }}
+          >
+            Clear Selection
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={handleSendOrders}
+            disabled={sending}
+            startIcon={sending ? <CircularProgress size={18} color="inherit" /> : <Send />}
+            sx={{
+              borderRadius: '50px',
+              textTransform: 'none',
+              fontWeight: 700,
+              fontSize: '1rem',
+              px: 5,
+              py: 1.5,
+              background: 'linear-gradient(135deg, #007367 0%, #009e8e 100%)',
+              boxShadow: '0 8px 32px rgba(0,115,103,0.45)',
+              '&:hover': {
+                background: 'linear-gradient(135deg, #006157 0%, #007367 100%)',
+                boxShadow: '0 12px 40px rgba(0,115,103,0.55)',
+                transform: 'translateY(-2px)',
+              },
+              transition: 'all 0.2s ease',
+            }}
+          >
+            {sending
+              ? 'Sending...'
+              : `Send to ${selectedProviders.length} Provider${selectedProviders.length !== 1 ? 's' : ''}`}
+          </Button>
+        </Box>
+      )}
 
       {/* Custom CSS for Animations */}
       <style jsx global>{`

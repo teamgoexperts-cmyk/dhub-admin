@@ -18,17 +18,7 @@ import {
     ToggleButtonGroup,
     Paper,
 } from '@mui/material';
-import {
-    IconSend,
-    IconUsers,
-    IconBuildingStore,
-    IconMassage,
-    IconBuildingCommunity,
-    IconHome2,
-    IconChecklist,
-    IconUpload,
-    IconX
-} from '@tabler/icons-react';
+import { IconSend, IconUsers, IconBuildingStore, IconMassage, IconBuildingCommunity, IconHome2, IconChecklist, IconUpload, IconX, IconVolume } from '@tabler/icons-react';
 import PageContainer from 'src/components/container/PageContainer';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import { useNavigate } from 'react-router-dom';
@@ -40,6 +30,16 @@ const BCrumb = [
     { to: '/', title: 'Home' },
     { title: 'Notifications' },
     { title: 'Send Notification' },
+];
+
+// Notification sound options (must match pre-bundled sounds in the app)
+const SOUND_OPTIONS = [
+    { value: 'default',        label: '🔔 Default (System Tone)',    description: 'Uses the phone\'s default notification sound' },
+    { value: 'sound_chime',    label: '🎵 Chime',                    description: 'Soft melodic chime' },
+    { value: 'sound_alert',    label: '⚡ Alert',                    description: 'Sharp alert tone' },
+    { value: 'sound_doorbell', label: '🚪 Doorbell',                 description: 'Classic doorbell' },
+    { value: 'sound_ping',     label: '📣 Ping',                     description: 'Quick ping' },
+    { value: 'sound_success',  label: '✅ Success',                  description: 'Pleasant success chime' },
 ];
 
 // Provider sub-types configuration with icons
@@ -69,6 +69,7 @@ const SendNotificationNew = () => {
         userIds: [],
         title: '',
         description: '',
+        sound: 'default',
     });
 
     const getToken = () => {
@@ -254,6 +255,9 @@ const SendNotificationNew = () => {
                 formDataToSend.append('userIds', JSON.stringify(formData.userIds));
             }
 
+            // Add sound
+            formDataToSend.append('sound', formData.sound || 'default');
+
             // Add image if selected
             if (selectedImage) {
                 formDataToSend.append('image', selectedImage);
@@ -277,6 +281,7 @@ const SendNotificationNew = () => {
                 userIds: [],
                 title: '',
                 description: '',
+                sound: 'default',
             });
             setSelectedUsers([]);
             setTargetOptions([]);
@@ -516,6 +521,29 @@ const SendNotificationNew = () => {
                                         />
                                     </Grid>
 
+                                    {/* Notification Sound */}
+                                    <Grid item xs={12} md={6}>
+                                        <FormControl fullWidth>
+                                            <InputLabel>Notification Sound</InputLabel>
+                                            <Select
+                                                label="Notification Sound"
+                                                name="sound"
+                                                value={formData.sound}
+                                                onChange={handleChange}
+                                                startAdornment={<IconVolume size={20} style={{ marginRight: 8, color: '#0d5959' }} />}
+                                            >
+                                                {SOUND_OPTIONS.map(opt => (
+                                                    <MenuItem key={opt.value} value={opt.value}>
+                                                        <Box>
+                                                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{opt.label}</Typography>
+                                                            <Typography variant="caption" color="text.secondary">{opt.description}</Typography>
+                                                        </Box>
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                        </FormControl>
+                                    </Grid>
+
                                     {/* Promotional Image Upload */}
                                     <Grid item xs={12}>
                                         <Box sx={{ mt: 1 }}>
@@ -530,11 +558,11 @@ const SendNotificationNew = () => {
                                                         borderRadius: 2,
                                                         p: 3,
                                                         textAlign: 'center',
-                                                        backgroundColor: '#f5f9f9',
+                                                        backgroundColor: 'transparent',
                                                         cursor: 'pointer',
                                                         transition: 'all 0.3s ease',
                                                         '&:hover': {
-                                                            backgroundColor: '#e8f5f5',
+                                                            backgroundColor: 'rgba(13,89,89,0.08)',
                                                             borderColor: '#084040',
                                                         },
                                                     }}
@@ -562,7 +590,7 @@ const SendNotificationNew = () => {
                                                         border: '2px solid #0d5959',
                                                         borderRadius: 2,
                                                         p: 2,
-                                                        backgroundColor: '#f5f9f9',
+                                                        backgroundColor: 'transparent',
                                                     }}
                                                 >
                                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>

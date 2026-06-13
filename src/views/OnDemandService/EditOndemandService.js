@@ -5,6 +5,7 @@ import { IconArrowBackUp, IconMinus, IconPlus, IconX } from '@tabler/icons-react
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
+import FaqFields from 'src/components/shared/FaqFields';
 import { toast, ToastContainer } from 'react-toastify';
 import { CKEditor } from '@ckeditor/ckeditor5-react';
 import CustomCKEditor from '../../components/theme-elements/CustomCKEditor';
@@ -52,6 +53,19 @@ const toSlug = (text) => {
 const getId = (obj) => {
   if (!obj) return '';
   return String(obj._id || obj.id || '');
+};
+
+const parseFaqs = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
 };
 
 const PackageBenefitsSection = ({ benefits, onChange, onAdd, onRemove, loading }) => {
@@ -144,6 +158,7 @@ const EditOndemandService = () => {
   const [benefitsOfTheService, setBenefitsOfTheService] = useState([{ benefitsOfTheService: '' }]);
   const [tags, setTags] = useState([]);
   const [inputValue, setInputValue] = useState('');
+  const [faqs, setFaqs] = useState([]);
 
   const [mainImage, setMainImage] = useState(null);
   const [mainImagePreview, setMainImagePreview] = useState(null);
@@ -211,6 +226,7 @@ const EditOndemandService = () => {
 
       setBenefitsOfTheService(data.benefitsOfTheService || [{ benefitsOfTheService: '' }]);
       setTags(data.seoTags?.split(',') || []);
+      setFaqs(parseFaqs(data.faqs));
 
       if (data.mainImage) {
         setMainImagePreview(`${URLS.FileBase}${data.mainImage}`);
@@ -335,6 +351,7 @@ const EditOndemandService = () => {
     formData.append('description_html', descriptionHtml);
     formData.append('seoTags', tags.join(','));
     formData.append('benefitsOfTheService', JSON.stringify(benefitsOfTheService));
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
     formData.append('existingWorkingImages', JSON.stringify(existingWorkingImages));
 
     if (includeFiles) {
@@ -832,7 +849,22 @@ const EditOndemandService = () => {
             </Grid>
 
             <Grid item xs={12} sm={12}>
-              <CustomFormLabel htmlFor="seoTags">SEO Keywords</CustomFormLabel>
+              <Box display="flex" alignItems="center" justifyContent="space-between" gap={1}>
+                <CustomFormLabel htmlFor="seoTags">SEO Keywords</CustomFormLabel>
+                {tags.length > 0 && (
+                  <Button
+                    size="small"
+                    color="error"
+                    onClick={() => {
+                      setTags([]);
+                      setInputValue('');
+                    }}
+                    sx={{ mt: 2 }}
+                  >
+                    Clear all
+                  </Button>
+                )}
+              </Box>
               <Box
                 sx={{
                   display: 'flex',
@@ -941,6 +973,12 @@ const EditOndemandService = () => {
           onRemove={handleRemoveBenefit}
           loading={loading}
         />
+
+        <ParentCard title="FAQs" sx={{ mt: 3 }}>
+          <Grid container spacing={2}>
+            <FaqFields faqs={faqs} setFaqs={setFaqs} />
+          </Grid>
+        </ParentCard>
 
         <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
           <Button

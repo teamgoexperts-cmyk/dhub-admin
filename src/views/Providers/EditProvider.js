@@ -1628,6 +1628,7 @@ import { IconArrowBackUp, IconX, IconPlus, IconFileText, IconUpload } from '@tab
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
+import FaqFields from 'src/components/shared/FaqFields';
 import { ToastContainer, toast } from 'react-toastify';
 import { CKEditor } from '@ckeditor/ckeditor5-react';
 import {
@@ -1734,6 +1735,7 @@ const EditProvider = () => {
   const [documentType, setDocumentType] = useState('');
   const [loading, setLoading] = useState(false);
   const [tags, setTags] = useState([]);
+  const [faqs, setFaqs] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [radiusKm, setRadiusKm] = useState('');
   const [autocomplete, setAutocomplete] = useState(null);
@@ -1919,6 +1921,7 @@ const EditProvider = () => {
 
       setForm(formData);
       setOriginalForm(formData);
+      setFaqs(Array.isArray(data.faqs) ? data.faqs : []);
 
       if (data.deliveryRadiusKm) {
         setRadiusKm(data.deliveryRadiusKm.toString());
@@ -2394,6 +2397,7 @@ const EditProvider = () => {
     // âœ… Always append documentType and metakeywords
     formData.append('documentType', documentType || '');
     formData.append('metakeywords', tags.length > 0 ? tags.join(',') : '');
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
 
     // âœ… Send ALL new files (File objects)
     Object.entries(files).forEach(([key, file]) => {
@@ -3943,6 +3947,12 @@ const EditProvider = () => {
                   <FormHelperText>{form.metaDescription?.length || 0}/200 characters</FormHelperText>
                 </Grid>
               </Grid>
+            </ParentCard>
+
+            <ParentCard title="FAQs">
+              <Box sx={{ p: 2 }}>
+                <FaqFields faqs={faqs} setFaqs={setFaqs} />
+              </Box>
             </ParentCard>
 
             {/* Submit Button */}

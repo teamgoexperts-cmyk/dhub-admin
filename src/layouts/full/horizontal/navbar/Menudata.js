@@ -419,6 +419,12 @@ const Menuitems = [
       },
       {
         id: uniqueId(),
+        title: 'GST Wallet',
+        icon: IconPoint,
+        href: '/payments/gst-wallet',
+      },
+      {
+        id: uniqueId(),
         title: 'PayOut Requests',
         icon: IconPoint,
         href: '/payments/payouts-request',

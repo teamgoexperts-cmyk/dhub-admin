@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Box, Typography, Grid, Divider, Paper, CardContent, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Link } from '@mui/material';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
@@ -38,8 +38,8 @@ const AddAppLinkForm = ({ onClose, onSubmit }) => {
   const theme = useTheme();
   const [form, setForm] = useState({
     serviceId: '',
-    android_link: '',  // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Added
-    ios_link: '',      // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Added
+    android_link: '',  // Ã¢Å“â€¦ Added
+    ios_link: '',      // Ã¢Å“â€¦ Added
   });
 
   const handleChange = (e) => {
@@ -59,7 +59,7 @@ const AddAppLinkForm = ({ onClose, onSubmit }) => {
       return;
     }
 
-    // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Validate Android URL format
+    // Ã¢Å“â€¦ Validate Android URL format
     if (form.android_link) {
       try {
         new URL(form.android_link);
@@ -69,7 +69,7 @@ const AddAppLinkForm = ({ onClose, onSubmit }) => {
       }
     }
 
-    // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Validate iOS URL format
+    // Ã¢Å“â€¦ Validate iOS URL format
     if (form.ios_link) {
       try {
         new URL(form.ios_link);
@@ -114,7 +114,7 @@ const AddAppLinkForm = ({ onClose, onSubmit }) => {
               </CustomTextField>
             </Grid>
 
-            {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Android Link */}
+            {/* Ã¢Å“â€¦ Android Link */}
             <Grid item xs={12} sm={6}>
               <CustomFormLabel htmlFor="android_link">
                 Android Link
@@ -132,7 +132,7 @@ const AddAppLinkForm = ({ onClose, onSubmit }) => {
               />
             </Grid>
 
-            {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ iOS Link */}
+            {/* Ã¢Å“â€¦ iOS Link */}
             <Grid item xs={12} sm={6}>
               <CustomFormLabel htmlFor="ios_link">
                 iOS Link
@@ -239,7 +239,7 @@ const EditAppLinkForm = ({ onClose, onSubmit, initialData }) => {
       return;
     }
 
-    // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Validate Android URL
+    // Ã¢Å“â€¦ Validate Android URL
     if (form.android_link) {
       try {
         new URL(form.android_link);
@@ -249,7 +249,7 @@ const EditAppLinkForm = ({ onClose, onSubmit, initialData }) => {
       }
     }
 
-    // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Validate iOS URL
+    // Ã¢Å“â€¦ Validate iOS URL
     if (form.ios_link) {
       try {
         new URL(form.ios_link);
@@ -288,7 +288,7 @@ const EditAppLinkForm = ({ onClose, onSubmit, initialData }) => {
               </CustomTextField>
             </Grid>
 
-            {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Android Link */}
+            {/* Ã¢Å“â€¦ Android Link */}
             <Grid item xs={12} sm={6}>
               <CustomFormLabel htmlFor="android_link">Android Link</CustomFormLabel>
               <CustomTextField
@@ -302,7 +302,7 @@ const EditAppLinkForm = ({ onClose, onSubmit, initialData }) => {
               />
             </Grid>
 
-            {/* ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ iOS Link */}
+            {/* Ã¢Å“â€¦ iOS Link */}
             <Grid item xs={12} sm={6}>
               <CustomFormLabel htmlFor="ios_link">iOS Link</CustomFormLabel>
               <CustomTextField
@@ -395,14 +395,14 @@ const handleSubmit = async (formData, id) => {
 
     let res;
     if (id) {
-      // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ UPDATE: Using URLS.Editapplink
+      // Ã¢Å“â€¦ UPDATE: Using URLS.Editapplink
       res = await axios.put(
         `${URLS.Editapplink}/${id}`,
         formData,
         config
       );
     } else {
-      // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ CREATE: Using URLS.Addapplink
+      // Ã¢Å“â€¦ CREATE: Using URLS.Addapplink
       res = await axios.post(
         URLS.Addapplink,
         formData,
@@ -455,7 +455,7 @@ const handleDeleteConfirm = async () => {
       } 
     };
     
-    // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ DELETE: Using URLS.Editapplink with ID
+    // Ã¢Å“â€¦ DELETE: Using URLS.Editapplink with ID
     const res = await axios.delete(
       `${URLS.Editapplink}/${deleteDialog.data._id}`,
       config
@@ -491,7 +491,7 @@ const handleDeleteConfirm = async () => {
       } 
     };
     
-    // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Using URLS.Getapplink
+    // Ã¢Å“â€¦ Using URLS.Getapplink
     const res = await axios.get(URLS.Getapplink, config);
 
     console.log('App Links API response:', res.data);
@@ -552,7 +552,7 @@ useEffect(() => {
       ),
     },
     {
-      field: 'android_link',  // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Added Android Column
+      field: 'android_link',  // Ã¢Å“â€¦ Added Android Column
       headerName: 'Android Link',
       flex: 1,
       minWidth: 200,
@@ -582,7 +582,7 @@ useEffect(() => {
       ),
     },
     {
-      field: 'ios_link',  // ÃƒÂ¢Ã…â€œÃ¢â‚¬Â¦ Added iOS Column
+      field: 'ios_link',  // Ã¢Å“â€¦ Added iOS Column
       headerName: 'iOS Link',
       flex: 1,
       minWidth: 200,

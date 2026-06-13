@@ -10,13 +10,21 @@ import {
   Stack,
   TextField,
   Typography,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
+import { IconDownload } from '@tabler/icons-react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import { ToastContainer, toast } from 'react-toastify';
 import { URLS } from '../../Url';
 import { formatDate, formatDateTime, getAuthHeaders } from './financeUtils';
+import { exportRowsToExcel } from 'src/utils/tableExport';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Subscriptions' }];
 
@@ -27,33 +35,81 @@ const Subscriptions = () => {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
+  const [selectionModel, setSelectionModel] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+
+  const fetchSubscriptions = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await axios.get(URLS.GetFinanceSubscriptions, {
+        headers: getAuthHeaders(),
+        params: {
+          searchQuery: search,
+          status,
+          paymentStatus,
+          activeOnly: true,
+          page: 1,
+          limit: 200,
+        },
+      });
+      setRows(response.data?.data || []);
+      setSummary(response.data?.summary || null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to load subscriptions');
+    } finally {
+      setLoading(false);
+    }
+  }, [paymentStatus, search, status]);
 
   useEffect(() => {
-    const fetchSubscriptions = async () => {
-      setLoading(true);
-      try {
-        const response = await axios.get(URLS.GetFinanceSubscriptions, {
-          headers: getAuthHeaders(),
-          params: {
-            searchQuery: search,
-            status,
-            paymentStatus,
-            activeOnly: true,
-            page: 1,
-            limit: 200,
-          },
-        });
-        setRows(response.data?.data || []);
-        setSummary(response.data?.summary || null);
-      } catch (error) {
-        toast.error(error.response?.data?.message || 'Failed to load subscriptions');
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchSubscriptions();
-  }, [paymentStatus, search, status]);
+  }, [fetchSubscriptions]);
+
+  const handleBulkDelete = () => {
+    if (!selectionModel.length) return;
+    setConfirmDialogOpen(true);
+  };
+
+  const confirmBulkDelete = async () => {
+    setConfirmDialogOpen(false);
+    setBulkDeleting(true);
+    try {
+      const response = await axios.post(
+        URLS.BulkDeleteFinanceSubscriptions,
+        { recordIds: selectionModel },
+        { headers: getAuthHeaders() },
+      );
+      toast.success(response.data?.message || 'Deleted successfully');
+      setSelectionModel([]);
+      fetchSubscriptions();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to delete records');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleExportExcel = () => {
+    exportRowsToExcel({
+      rows,
+      fileName: `subscriptions-${new Date().toISOString().slice(0, 10)}.xls`,
+      columns: [
+        { label: 'S.No', value: (_row, index) => index + 1 },
+        { label: 'Provider', value: 'providerName' },
+        { label: 'Business Name', value: 'providerBusinessName' },
+        { label: 'Contact', value: (row) => row.providerEmail || row.providerPhone || '' },
+        { label: 'Plan', value: 'plansName' },
+        { label: 'Service', value: 'serviceName' },
+        { label: 'Subscription Status', value: 'status' },
+        { label: 'Payment Status', value: (row) => (row.payment_status ? 'paid' : 'unpaid') },
+        { label: 'Gateway', value: 'payment_gateway' },
+        { label: 'Expiry', value: (row) => formatDate(row.expire_date) },
+        { label: 'Created', value: (row) => formatDateTime(row.logCreatedDate) },
+      ],
+    });
+    toast.success('Excel download started');
+  };
 
   const columns = useMemo(
     () => [
@@ -200,10 +256,30 @@ const Subscriptions = () => {
             <MenuItem value="paid">Paid</MenuItem>
             <MenuItem value="unpaid">Unpaid</MenuItem>
           </Select>
+          <Box sx={{ flex: 1 }} />
+          <Stack direction="row" spacing={1}>
+            <Button variant="contained" startIcon={<IconDownload size={18} />} onClick={handleExportExcel} disabled={loading || rows.length === 0} sx={excelButtonSx}>
+              Excel
+            </Button>
+            <Button variant="outlined" onClick={fetchSubscriptions}>
+              Refresh
+            </Button>
+            {selectionModel.length > 0 && (
+              <Button
+                variant="contained"
+                color="error"
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting}
+              >
+                Delete ({selectionModel.length})
+              </Button>
+            )}
+          </Stack>
         </Stack>
         <Box sx={{ width: '100%', p: 2 }}>
           <DataGrid
             autoHeight
+            checkboxSelection
             disableRowSelectionOnClick
             rows={rows}
             getRowId={(row) =>
@@ -213,6 +289,10 @@ const Subscriptions = () => {
             }
             columns={columns}
             loading={loading}
+            onRowSelectionModelChange={(newSelectionModel) => {
+              setSelectionModel(newSelectionModel);
+            }}
+            rowSelectionModel={selectionModel}
             initialState={{
               pagination: {
                 paginationModel: { pageSize: 10 },
@@ -222,6 +302,46 @@ const Subscriptions = () => {
           />
         </Box>
       </Paper>
+
+      {/* Bulk Delete Confirm Dialog */}
+      <Dialog
+        open={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ textAlign: 'center', pb: 1 }}>
+          <Typography variant="h5" color="error">
+            Confirm Deletion
+          </Typography>
+        </DialogTitle>
+        <DialogContent sx={{ textAlign: 'center', py: 2 }}>
+          <Typography variant="body1">
+            Are you sure you want to delete <strong>{selectionModel.length}</strong> selected subscriptions?
+          </Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+            This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: 'center', p: 3, pt: 0 }}>
+          <Button
+            onClick={() => setConfirmDialogOpen(false)}
+            variant="outlined"
+            sx={{ minWidth: 100 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={confirmBulkDelete}
+            variant="contained"
+            color="error"
+            sx={{ minWidth: 100 }}
+            autoFocus
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </PageContainer>
   );
 };

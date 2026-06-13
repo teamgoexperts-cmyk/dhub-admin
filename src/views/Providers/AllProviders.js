@@ -12,7 +12,11 @@ import {
   IconSettingsAutomation,
   IconChartBar,
   IconCircle,
-  IconDotsVertical
+  IconDotsVertical,
+  IconSearch,
+  IconDownload,
+  IconStar,
+  IconStarFilled
 } from '@tabler/icons-react';
 import PageContainer from 'src/components/container/PageContainer';
 import { ToastContainer, toast } from 'react-toastify';
@@ -20,7 +24,6 @@ import 'react-toastify/dist/ReactToastify.css';
 import {
   Button,
   TextField,
-  Avatar,
   Paper,
   Box,
   Typography,
@@ -46,8 +49,10 @@ import { useTheme } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import { URLS } from '../../Url';
-import { getEncodedImageUrl } from 'src/utils/imageHelper';
 import axios from 'axios';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
+import ImageHoverPreview from 'src/components/shared/ImageHoverPreview';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Service Provider ' }];
 
@@ -110,6 +115,58 @@ const Providers = () => {
       isVerified: false
     }
   });
+  const [services, setServices] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [subcategories, setSubcategories] = useState([]);
+  const [cities, setCities] = useState([]);
+
+  const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedSubcategory, setSelectedSubcategory] = useState('');
+  const [selectedCity, setSelectedCity] = useState('');
+
+  const filteredCategories = useMemo(() => {
+    return categories;
+  }, [categories]);
+
+  const filteredSubcategories = useMemo(() => {
+    if (selectedCategory) {
+      return subcategories.filter((sc) => sc.categoryId === selectedCategory);
+    }
+    return subcategories;
+  }, [subcategories, selectedCategory]);
+
+  const counts = useMemo(() => {
+    return {
+      active: filteredData.filter((p) => p.status === 'active').length,
+      inactive: filteredData.filter((p) => ['inactive', 'blocked', 'rejected', 'pending'].includes(p.status)).length,
+      total: filteredData.length,
+    };
+  }, [filteredData]);
+
+  const fetchFilterOptions = async () => {
+    try {
+      const [servicesRes, categoriesRes, subcategoriesRes, citiesRes] = await Promise.all([
+        axios.post(URLS.GetOnDemandSevice, {}, { headers: { Authorization: `Bearer ${token}` } }),
+        axios.post(URLS.GetDemandCategory, {}, { headers: { Authorization: `Bearer ${token}` } }),
+        axios.post(URLS.GetOnDemandSubCategory, {}, { headers: { Authorization: `Bearer ${token}` } }),
+        axios.post(URLS.GetCity, {}, { headers: { Authorization: `Bearer ${token}` } })
+      ]);
+      
+      setServices(servicesRes.data.ondemandservices || []);
+      setCategories(categoriesRes.data.ondemandcategorys || []);
+      setSubcategories(subcategoriesRes.data.ondemandsubcategorys || []);
+      setCities(citiesRes.data.city || []);
+    } catch (error) {
+      console.error('Failed to fetch options:', error);
+    }
+  };
+
+  const clearFilters = () => {
+    setSelectedCategory('');
+    setSelectedSubcategory('');
+    setSelectedCity('');
+    setSearch('');
+  };
 
   const childCategories = [
     { label: 'ALL', id: '' },
@@ -238,9 +295,11 @@ const Providers = () => {
     if (!window.confirm(`Do you really want to delete ${selectedProviders.length} provider(s)?`)) return;
     setLoading(true);
     try {
-      for (const p of selectedProviders) {
-        await axios.delete(`${URLS.DeleteProvider}/${p._id}`, { headers: { Authorization: `Bearer ${token}` } });
-      }
+      await axios.post(
+        URLS.BulkDeleteProvider,
+        { ids: selectedProviders.map((p) => p._id) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
       toast.success('Successfully deleted selected providers.');
       setSelectionModel([]);
       const deletedIds = new Set(selectedProviders.map((p) => p._id));
@@ -248,6 +307,30 @@ const Providers = () => {
       setFilteredData((prev) => prev.filter((item) => !deletedIds.has(item._id)));
     } catch (error) { toast.error('Bulk delete failed.'); }
     finally { setLoading(false); }
+  };
+
+  const handleExport = async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProviders, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: {
+          type: 'all',
+          searchQuery: search,
+          childcategoryId: selectedCategoryId,
+          categoryId: selectedCategory,
+          subcategoryId: selectedSubcategory,
+          cityId: selectedCity,
+        },
+        responseType: 'blob',
+      });
+      downloadExcelBlob(res.data, `service-providers-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export providers');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleBulkStatusUpdate = () => {
@@ -278,14 +361,24 @@ const Providers = () => {
     if (!token) return;
     setLoading(true);
     try {
-      const res = await axios.post(URLS.GetProviderStatus, { type: '', childcategoryId: selectedCategoryId }, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await axios.post(URLS.GetProviderStatus, { 
+        type: '', 
+        childcategoryId: selectedCategoryId,
+        categoryId: selectedCategory,
+        subcategoryId: selectedSubcategory,
+        cityId: selectedCity
+      }, { headers: { Authorization: `Bearer ${token}` } });
       const providers = (res.data.activeproviders || []).filter((item) => item.status !== 'blocked');
       setData(providers.sort((a, b) => new Date(b.logCreatedDate || 0) - new Date(a.logCreatedDate || 0)));
     } catch (error) { toast.error('Failed to fetch providers'); }
     finally { setLoading(false); }
   };
 
-  useEffect(() => { getData(); }, [selectedCategoryId]);
+  useEffect(() => { 
+    fetchFilterOptions();
+  }, []);
+
+  useEffect(() => { getData(); }, [selectedCategoryId, selectedCategory, selectedSubcategory, selectedCity]);
   useEffect(() => {
     if (search === '') setFilteredData(data);
     else {
@@ -316,6 +409,16 @@ const Providers = () => {
     } catch (err) { toast.error('Update failed'); }
   };
 
+  const handleToggleTrending = async (row) => {
+    if (!token) return toast.error('Token missing');
+    setLoading(true);
+    try {
+      const res = await axios.put(`${URLS.ToggleTrendingProvider}${row._id}`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 200) { toast.success(res.data.message); getData(); }
+    } catch (error) { toast.error('Failed to toggle trending'); }
+    finally { setLoading(false); }
+  };
+
   const columns = useMemo(() => {
     const baseColumns = [
       {
@@ -335,12 +438,18 @@ const Providers = () => {
         minWidth: 200,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={2} height="100%">
-            <Avatar src={getEncodedImageUrl(params.row.image || params.row.logo)} sx={{ width: 40, height: 40 }} />
+            <ImageHoverPreview
+              imagePath={params?.row?.image}
+              alt={`${params?.row?.firstName || ''} ${params?.row?.lastName || ''}`.trim() || 'Provider image'}
+              row={params?.row}
+              fallback={params?.row?.firstName?.charAt(0)?.toUpperCase()}
+              avatarSx={{ width: 40, height: 40 }}
+            />
             <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
               <Typography variant="body2" sx={{ fontSize: '0.8rem', fontWeight: 600, lineHeight: 1.2 }}>
-                {`${params.row.firstName || ''} ${params.row.lastName || ''}`.trim() || 'N/A'}
+                {`${params?.row?.firstName || ''} ${params?.row?.lastName || ''}`.trim() || 'N/A'}
               </Typography>
-              {params.row.business_name && (
+              {params?.row?.business_name && (
                 <Typography
                   variant="caption"
                   sx={{
@@ -353,7 +462,7 @@ const Providers = () => {
                     maxWidth: 220,
                   }}
                 >
-                  {params.row.business_name}
+                  {params?.row?.business_name}
                 </Typography>
               )}
             </Box>
@@ -366,7 +475,7 @@ const Providers = () => {
         width: 150,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" height="100%">
-            <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>{params.row.phone}</Typography>
+            <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>{params?.row?.phone}</Typography>
           </Box>
         ),
       },
@@ -378,7 +487,7 @@ const Providers = () => {
         renderCell: (params) => (
           <Box display="flex" alignItems="center" height="100%">
             <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
-              {params.row.categoryName || params.row.childcategoryName || 'N/A'}
+              {params?.row?.categoryName || params?.row?.childcategoryName || 'N/A'}
             </Typography>
           </Box>
         ),
@@ -390,7 +499,7 @@ const Providers = () => {
         minWidth: 150,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" height="100%">
-            <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>{params.row.childcategoryName}</Typography>
+            <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>{params?.row?.childcategoryName}</Typography>
           </Box>
         ),
       },
@@ -404,7 +513,7 @@ const Providers = () => {
           let statusText;
           let statusColor;
 
-          switch (params.row.status) {
+          switch (params?.row?.status) {
             case 'active':
               statusText = 'Active';
               statusColor = 'success';
@@ -434,7 +543,7 @@ const Providers = () => {
         sortable: false,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" justifyContent="center" height="100%">
-            <IconButton size="small" onClick={(e) => handleActionMenuOpen(e, params.row)} sx={{ p: 0 }}>
+            <IconButton size="small" onClick={(e) => handleActionMenuOpen(e, params?.row)} sx={{ p: 0 }}>
               <IconDotsVertical size={20} />
             </IconButton>
           </Box>
@@ -443,7 +552,7 @@ const Providers = () => {
     ];
 
     return baseColumns.filter((col) => col.field !== 'childcategoryName' || selectedCategoryId === '');
-  }, [selectedCategoryId, rolesAndPermission]);
+  }, [selectedCategoryId, rolesAndPermission, loading, data]);
 
   const rows = useMemo(() => filteredData?.map((item, index) => ({ id: index, ...item })) || [], [filteredData]);
 
@@ -472,26 +581,78 @@ const Providers = () => {
             ))}
           </Box>
 
-          <Box display="flex" justifyContent="space-between" alignItems="center" p={2} flexWrap="wrap" gap={2}>
-            <Typography variant="h6">Service Provider List</Typography>
-            <Box display="flex" gap={2} alignItems="center">
-              <TextField size="small" placeholder="Search by name, business name or mobile" value={search} onChange={(e) => setSearch(e.target.value)} />
-              {(rolesAndPermission.all_providers_edit || rolesAndPermission.accessAll) && (
-                <Button variant="outlined" disabled={selectionModel.length === 0} onClick={handleBulkStatusUpdate} startIcon={<IconAnalyze size={18} />}>
-                  Status ({selectionModel.length})
-                </Button>
-              )}
-              {(rolesAndPermission.all_providers_delete || rolesAndPermission.accessAll) && (
-                <Button variant="outlined" color="error" disabled={selectionModel.length === 0} onClick={handleBulkDelete} startIcon={<IconTrash size={18} />}>
-                  Delete ({selectionModel.length})
-                </Button>
-              )}
-              {(rolesAndPermission.all_providers_add || rolesAndPermission.accessAll) && (
-                <Button variant="contained" onClick={handleAddPopUp} startIcon={<IconPlus size={20} />}>
-                  Create Provider
-                </Button>
-              )}
+          <Box display="flex" justifyContent="space-between" alignItems="center" px={3} py={2} borderBottom="1px solid" borderColor="divider">
+            <Typography variant="h5" fontWeight="700">Service Provider List</Typography>
+            <Box display="flex" gap={1.5}>
+              <Paper variant="outlined" sx={{ px: 2, py: 0.75, display: 'flex', alignItems: 'center', gap: 1, borderRadius: '12px', bgcolor: 'rgba(0, 200, 83, 0.08)', borderColor: 'success.main' }}>
+                <Typography variant="caption" color="success.main" fontWeight="700" sx={{ textTransform: 'uppercase' }}>Active</Typography>
+                <Typography variant="h6" color="success.main" fontWeight="700">{counts.active}</Typography>
+              </Paper>
+              <Paper variant="outlined" sx={{ px: 2, py: 0.75, display: 'flex', alignItems: 'center', gap: 1, borderRadius: '12px', bgcolor: 'rgba(244, 67, 54, 0.08)', borderColor: 'error.main' }}>
+                <Typography variant="caption" color="error.main" fontWeight="700" sx={{ textTransform: 'uppercase' }}>Inactive</Typography>
+                <Typography variant="h6" color="error.main" fontWeight="700">{counts.inactive}</Typography>
+              </Paper>
+              <Paper variant="outlined" sx={{ px: 2, py: 0.75, display: 'flex', alignItems: 'center', gap: 1, borderRadius: '12px', bgcolor: 'rgba(33, 150, 243, 0.08)', borderColor: 'primary.main' }}>
+                <Typography variant="caption" color="primary.main" fontWeight="700" sx={{ textTransform: 'uppercase' }}>Total</Typography>
+                <Typography variant="h6" color="primary.main" fontWeight="700">{counts.total}</Typography>
+              </Paper>
             </Box>
+          </Box>
+
+          <Box p={3}>
+            <Grid container spacing={2} alignItems="center">
+              <Grid item xs={12} md={3}>
+                <TextField fullWidth size="small" placeholder="Search by name, business, mobile..." value={search} onChange={(e) => setSearch(e.target.value)}
+                  InputProps={{ startAdornment: <IconSearch size={18} style={{ marginRight: 8, opacity: 0.5 }} /> }}
+                />
+              </Grid>
+              <Grid item xs={12} sm={6} md={2.5}>
+                <Select fullWidth size="small" displayEmpty value={selectedCategory} onChange={(e) => { setSelectedCategory(e.target.value); setSelectedSubcategory(''); }}>
+                  <MenuItem value="">All Categories</MenuItem>
+                  {filteredCategories.map(c => <MenuItem key={c._id} value={c._id}>{c.name}</MenuItem>)}
+                </Select>
+              </Grid>
+              <Grid item xs={12} sm={6} md={2.5}>
+                <Select fullWidth size="small" displayEmpty value={selectedSubcategory} onChange={(e) => setSelectedSubcategory(e.target.value)}>
+                  <MenuItem value="">All Subcategories</MenuItem>
+                  {filteredSubcategories.map(sc => <MenuItem key={sc._id} value={sc._id}>{sc.name}</MenuItem>)}
+                </Select>
+              </Grid>
+              <Grid item xs={12} sm={5} md={2.5}>
+                <Select fullWidth size="small" displayEmpty value={selectedCity} onChange={(e) => setSelectedCity(e.target.value)}>
+                  <MenuItem value="">All Cities</MenuItem>
+                  {cities.map(city => <MenuItem key={city._id} value={city._id}>{city.name}</MenuItem>)}
+                </Select>
+              </Grid>
+              <Grid item xs={12} sm={1} md={1}>
+                <IconButton color="error" onClick={clearFilters} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper' }}>
+                  <IconTrash size={20} />
+                </IconButton>
+              </Grid>
+
+              <Grid item xs={12} sx={{ mt: 1 }}>
+                <Box display="flex" justifyContent="flex-end" alignItems="center" gap={1.5}>
+                  {(rolesAndPermission.all_providers_edit || rolesAndPermission.accessAll) && (
+                    <Button variant="outlined" color="primary" disabled={selectionModel.length === 0} onClick={handleBulkStatusUpdate} startIcon={<IconAnalyze size={18} />} sx={{ borderRadius: '8px' }}>
+                      Update Status ({selectionModel.length})
+                    </Button>
+                  )}
+                  <Button variant="contained" disabled={loading} onClick={handleExport} startIcon={<IconDownload size={18} />} sx={excelButtonSx}>
+                    Export
+                  </Button>
+                  {(rolesAndPermission.all_providers_delete || rolesAndPermission.accessAll) && (
+                    <Button variant="outlined" color="error" disabled={selectionModel.length === 0} onClick={handleBulkDelete} startIcon={<IconTrash size={18} />} sx={{ borderRadius: '8px' }}>
+                      Delete Selected ({selectionModel.length})
+                    </Button>
+                  )}
+                  {(rolesAndPermission.all_providers_add || rolesAndPermission.accessAll) && (
+                    <Button variant="contained" color="primary" onClick={handleAddPopUp} startIcon={<IconPlus size={20} />} sx={{ borderRadius: '8px', px: 3 }}>
+                      Create Provider
+                    </Button>
+                  )}
+                </Box>
+              </Grid>
+            </Grid>
           </Box>
         </Box>
 
@@ -500,6 +661,7 @@ const Providers = () => {
           <DataGrid
             rows={rows}
             columns={columns}
+            getRowId={(row) => row.id}
             getRowSpacing={() => ({ top: 0, bottom: 0 })}
             pageSizeOptions={[5, 10, 20]}
             initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
@@ -532,6 +694,18 @@ const Providers = () => {
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
+        {(rolesAndPermission.all_providers_edit || rolesAndPermission.accessAll) && (
+          <MenuItem onClick={() => { handleToggleTrending(selectedRow); handleActionMenuClose(); }}>
+            <ListItemIcon>
+              {selectedRow?.isTrending === 'active' ? (
+                <IconStarFilled size={18} color={theme.palette.warning.main} />
+              ) : (
+                <IconStar size={18} color={theme.palette.text.secondary} />
+              )}
+            </ListItemIcon>
+            <ListItemText>{selectedRow?.isTrending === 'active' ? 'Untrending' : 'Set Trending'}</ListItemText>
+          </MenuItem>
+        )}
         {(rolesAndPermission.all_providers_edit || rolesAndPermission.accessAll) && (
           <MenuItem onClick={() => handleUpdatePopUp(selectedRow)}>
             <ListItemIcon><IconAnalyze size={18} color={theme.palette.info.main} /></ListItemIcon>
@@ -662,4 +836,3 @@ const Providers = () => {
 };
 
 export default Providers;
-

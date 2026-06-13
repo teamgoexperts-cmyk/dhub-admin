@@ -1,4 +1,4 @@
-﻿
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
@@ -145,7 +145,7 @@ const InfoItem = ({ icon: Icon, label, value, color = 'text.primary' }) => {
 
 
 
-// Ã¢Â­Â ADD THIS COMPONENT BEFORE ViewProvider (after InfoItem)
+// â­ ADD THIS COMPONENT BEFORE ViewProvider (after InfoItem)
 const RejectDialog = ({ open, onClose, onConfirm, title }) => {
   const [reason, setReason] = useState('');
   const theme = useTheme();
@@ -305,14 +305,14 @@ const ViewProvider = () => {
 
 
 
-  // Ã¢Â­Â REPLACE handleReject (remove id param, add reason param)
+  // â­ REPLACE handleReject (remove id param, add reason param)
   const handleProviderReject = async (reason) => {
     try {
       const token = getToken();
       const providerId = localStorage.getItem("providerId");
       await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, {
         status: "rejected",
-        rejectionReason: reason  // Ã¢Â­Â CORRECT FIELD NAME
+        rejectionReason: reason  // â­ CORRECT FIELD NAME
       }, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -352,7 +352,7 @@ const ViewProvider = () => {
     }
   };
 
-  // Ã¢Â­Â REPLACE handlekycReject
+  // â­ REPLACE handlekycReject
   const handleKycReject = async (reason) => {
     try {
       const token = getToken();
@@ -371,14 +371,14 @@ const ViewProvider = () => {
     }
   };
 
-  // Ã¢Â­Â REPLACE handleBankdetailsReject  
+  // â­ REPLACE handleBankdetailsReject  
   const handleBankdetailsReject = async (reason) => {
     try {
       const token = getToken();
       const providerId = localStorage.getItem("providerId");
       await axios.put(`${URLS.UpdateProviderStatus}${providerId}`, {
         bankDetailsStatus: "rejected",
-        bankRejectionReason: reason  // Ã¢Â­Â CORRECT FIELD NAME
+        bankRejectionReason: reason  // â­ CORRECT FIELD NAME
       }, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -458,7 +458,7 @@ const ViewProvider = () => {
     }
   };
 
-  // Ã¢Â­Â NEW: Get Document Type Display Name
+  // â­ NEW: Get Document Type Display Name
   const getDocumentTypeLabel = (docType) => {
     if (docType === 'pan_card') return 'PAN Card';
     if (docType === 'driving_license') return 'Driving License';
@@ -487,12 +487,33 @@ const ViewProvider = () => {
           <InfoCard
             icon={IconUser}
             title={
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 2 }}>
                 <Typography variant="h6">Personal Information</Typography>
-                <FormControlLabel
-                  control={<Checkbox checked={isFeatured} onChange={handleFeaturedToggle} disabled={featureLoading} size="small" />}
-                  label="Featured"
-                />
+                <Button
+                  size="small"
+                  disabled={featureLoading}
+                  onClick={(e) => handleFeaturedToggle({ target: { checked: !isFeatured } })}
+                  sx={{
+                    px: 8,
+                    py: 1,
+                    borderRadius: '20px',
+                    fontWeight: 700,
+                    fontSize: '0.9rem',
+                    textTransform: 'none',
+                    border: '2px solid',
+                    borderColor: isFeatured ? '#00897b' : '#555',
+                    bgcolor: isFeatured ? '#00897b' : 'transparent',
+                    color: isFeatured ? '#fff' : '#aaa',
+                    '&:hover': {
+                      bgcolor: isFeatured ? '#00695c' : 'rgba(0,137,123,0.1)',
+                      borderColor: '#00897b',
+                      color: isFeatured ? '#fff' : '#00897b',
+                    },
+                    transition: 'all 0.2s ease',
+                  }}
+                >
+                  {isFeatured ? '★ Featured' : '☆ Featured'}
+                </Button>
               </Box>
             }
           >

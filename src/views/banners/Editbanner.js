@@ -1,4 +1,4 @@
-﻿
+
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -782,7 +782,7 @@ const EditCategoryBanner = () => {
             }} 
           />
           
-          {/* ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ¢â‚¬Å¾ CHANGE CAMERA ICON - Top-LEFT corner */}
+          {/* Ã°Å¸â€â€ž CHANGE CAMERA ICON - Top-LEFT corner */}
           <IconButton
             component="label"
             htmlFor="banner-image-change"
@@ -804,7 +804,7 @@ const EditCategoryBanner = () => {
             <ArrowUpward size={16} />
           </IconButton>
 
-          {/* ÃƒÂ¢Ã‚ÂÃ…â€™ REMOVE X ICON - Top-RIGHT corner */}
+          {/* Ã¢ÂÅ’ REMOVE X ICON - Top-RIGHT corner */}
           <IconButton
             size="small"
             onClick={() => {

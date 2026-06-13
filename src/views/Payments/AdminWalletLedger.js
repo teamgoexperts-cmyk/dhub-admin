@@ -10,6 +10,7 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
+  DialogActions,
   Divider,
   Grid,
   MenuItem,
@@ -20,11 +21,14 @@ import {
   Typography,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
+import { IconDownload } from '@tabler/icons-react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import { ToastContainer, toast } from 'react-toastify';
 import { URLS } from '../../Url';
 import { formatCurrency, formatDateTime, getAuthHeaders } from './financeUtils';
+import { exportRowsToExcel } from 'src/utils/tableExport';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Admin Wallet' }];
 
@@ -82,6 +86,9 @@ const AdminWalletLedger = () => {
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [selectedRow, setSelectedRow] = useState(null);
+  const [selectionModel, setSelectionModel] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   const fetchLedger = useCallback(async () => {
     setLoading(true);
@@ -110,6 +117,49 @@ const AdminWalletLedger = () => {
     fetchLedger();
   }, [fetchLedger]);
 
+  const handleBulkDelete = () => {
+    if (!selectionModel.length) return;
+    setConfirmDialogOpen(true);
+  };
+
+  const confirmBulkDelete = async () => {
+    setConfirmDialogOpen(false);
+    setBulkDeleting(true);
+    try {
+      const response = await axios.post(
+        URLS.BulkDeleteAdminWalletLedger,
+        { recordIds: selectionModel },
+        { headers: getAuthHeaders() },
+      );
+      toast.success(response.data?.message || 'Deleted successfully');
+      setSelectionModel([]);
+      fetchLedger();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to delete records');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleExportExcel = () => {
+    exportRowsToExcel({
+      rows,
+      fileName: `admin-wallet-${new Date().toISOString().slice(0, 10)}.xls`,
+      columns: [
+        { label: 'S.No', value: (_row, index) => index + 1 },
+        { label: 'Created', value: (row) => formatDateTime(row.createdAt) },
+        { label: 'Party', value: (row) => getPartyLabel(row).name },
+        { label: 'Role', value: (row) => getPartyLabel(row).role },
+        { label: 'Contact', value: (row) => getPartyLabel(row).contact },
+        { label: 'Type', value: (row) => getTypeLabel(row.transactionType || row.type) },
+        { label: 'Amount', value: (row) => formatCurrency(row.amount) },
+        { label: 'Booking ID', value: (row) => row.orderId || row.bookingId || '' },
+        { label: 'Source', value: 'source' },
+      ],
+    });
+    toast.success('Excel download started');
+  };
+
   const columns = useMemo(
     () => [
       {
@@ -125,13 +175,21 @@ const AdminWalletLedger = () => {
       },
       {
         field: 'createdAt',
-        headerName: 'Created',
+        headerName: 'Booking Date & Time',
         minWidth: 170,
         renderCell: (params) => formatDateTime(params.value),
       },
+
+
+      {
+        field: 'orderId',
+        headerName: 'Booking ID',
+        minWidth: 200,
+        renderCell: (params) => params.value || params.row.bookingId || '-',
+      },
       {
         field: 'providerName',
-        headerName: 'Party',
+        headerName: 'Customer Details',
         width: 250,
         renderCell: (params) => (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -174,7 +232,7 @@ const AdminWalletLedger = () => {
       },
       {
         field: 'amount',
-        headerName: 'Amount',
+        headerName: 'D-Hub Amount',
         minWidth: 140,
         renderCell: (params) => (
           <Typography
@@ -186,28 +244,23 @@ const AdminWalletLedger = () => {
           </Typography>
         ),
       },
-      {
-        field: 'balanceBefore',
-        headerName: 'Before',
-        minWidth: 140,
-        renderCell: (params) => formatCurrency(params.value),
-      },
-      {
-        field: 'balanceAfter',
-        headerName: 'After',
-        minWidth: 140,
-        renderCell: (params) => formatCurrency(params.value),
-      },
-      {
-        field: 'orderId',
-        headerName: 'Order / Booking',
-        minWidth: 160,
-        renderCell: (params) => params.value || params.row.bookingId || '-',
-      },
+      // {
+      //   field: 'balanceBefore',
+      //   headerName: 'Before',
+      //   minWidth: 140,
+      //   renderCell: (params) => formatCurrency(params.value),
+      // },
+      // {
+      //   field: 'balanceAfter',
+      //   headerName: 'After',
+      //   minWidth: 140,
+      //   renderCell: (params) => formatCurrency(params.value),
+      // },
+      
       {
         field: 'actions',
         headerName: 'Actions',
-        width: 110,
+        width: 200,
         sortable: false,
         filterable: false,
         renderCell: (params) => (
@@ -296,6 +349,20 @@ const AdminWalletLedger = () => {
           <Button variant="outlined" onClick={fetchLedger}>
             Refresh
           </Button>
+          <Button variant="contained" startIcon={<IconDownload size={18} />} onClick={handleExportExcel} disabled={loading || rows.length === 0} sx={excelButtonSx}>
+            Excel
+          </Button>
+          <Box sx={{ flex: 1 }} />
+          {selectionModel.length > 0 && (
+            <Button
+              variant="contained"
+              color="error"
+              onClick={handleBulkDelete}
+              disabled={bulkDeleting}
+            >
+              Delete ({selectionModel.length})
+            </Button>
+          )}
         </Stack>
 
         <Box sx={{ width: '100%', px: 1.5, pb: 1.5 }}>
@@ -304,11 +371,16 @@ const AdminWalletLedger = () => {
           ) : (
             <DataGrid
               autoHeight
+              checkboxSelection
               disableRowSelectionOnClick
               rows={rows}
               getRowId={(row) => row.id || row._id || `${row.createdAt || Math.random()}`}
               columns={columns}
               loading={loading}
+              onRowSelectionModelChange={(newSelectionModel) => {
+                setSelectionModel(newSelectionModel);
+              }}
+              rowSelectionModel={selectionModel}
               initialState={{
                 pagination: {
                   paginationModel: { pageSize: 10 },
@@ -337,12 +409,12 @@ const AdminWalletLedger = () => {
               <Typography variant="body2">
                 <strong>Amount:</strong> {formatCurrency(selectedRow.amount)}
               </Typography>
-              <Typography variant="body2">
+              {/* <Typography variant="body2">
                 <strong>Balance Before:</strong> {formatCurrency(selectedRow.balanceBefore)}
               </Typography>
               <Typography variant="body2">
                 <strong>Balance After:</strong> {formatCurrency(selectedRow.balanceAfter)}
-              </Typography>
+              </Typography> */}
               <Typography variant="body2">
                 <strong>Order / Booking:</strong> {selectedRow.orderId || selectedRow.bookingId || '-'}
               </Typography>
@@ -362,6 +434,46 @@ const AdminWalletLedger = () => {
             </Stack>
           ) : null}
         </DialogContent>
+      </Dialog>
+
+      {/* Bulk Delete Confirm Dialog */}
+      <Dialog
+        open={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ textAlign: 'center', pb: 1 }}>
+          <Typography variant="h5" color="error">
+            Confirm Deletion
+          </Typography>
+        </DialogTitle>
+        <DialogContent sx={{ textAlign: 'center', py: 2 }}>
+          <Typography variant="body1">
+            Are you sure you want to delete <strong>{selectionModel.length}</strong> selected ledger records?
+          </Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+            This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: 'center', p: 3, pt: 0 }}>
+          <Button
+            onClick={() => setConfirmDialogOpen(false)}
+            variant="outlined"
+            sx={{ minWidth: 100 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={confirmBulkDelete}
+            variant="contained"
+            color="error"
+            sx={{ minWidth: 100 }}
+            autoFocus
+          >
+            Delete
+          </Button>
+        </DialogActions>
       </Dialog>
     </PageContainer>
   );

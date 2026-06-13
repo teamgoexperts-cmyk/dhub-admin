@@ -1,9 +1,10 @@
-﻿import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
+import FaqFields from 'src/components/shared/FaqFields';
 import { ToastContainer, toast } from 'react-toastify';
 import { IconArrowBackUp, IconX, IconUpload, IconFileText, IconCurrentLocation } from '@tabler/icons-react';
 import { Button, styled, Chip, IconButton, Card, CardMedia, InputAdornment } from '@mui/material';
@@ -116,6 +117,7 @@ const EditProfessionalProvider = () => {
   const [amenities, setAmenities] = useState([]);
 
   const [tags, setTags] = useState([]);
+  const [faqs, setFaqs] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const slugManualRef = useRef(false);
   const [autocomplete, setAutocomplete] = useState(null);
@@ -320,7 +322,7 @@ const EditProfessionalProvider = () => {
       try {
         setFetchLoading(true);
         const res = await axios.get(
-          `https://api.doorstephub.com/v1/dhubApi/admin/professional-providers/get-professional-provider/${id}`,
+          `${URLS.Base}v1/dhubApi/admin/professional-providers/get-professional-provider/${id}`,
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -328,22 +330,14 @@ const EditProfessionalProvider = () => {
           }
         );
 
-        const data = res.data.provider;
-        const documentnumber = res.data.documents;
-        const providerdetails = res.data.providerFields;
+        const data = res.data.provider || {};
+        const documentnumber = res.data.documents || {};
+        const providerdetails = res.data.providerFields || {};
 
         // Extract category and subcategory IDs properly
         const categoryIds = Array.isArray(data.professionalServiceCategoryId)
-          ? data.professionalServiceCategoryId.length > 0
-            ? [typeof data.professionalServiceCategoryId[0] === 'object'
-              ? data.professionalServiceCategoryId[0]._id
-              : data.professionalServiceCategoryId[0]]
-            : []
-          : data.professionalServiceCategoryId
-            ? [typeof data.professionalServiceCategoryId === 'object'
-              ? data.professionalServiceCategoryId._id
-              : data.professionalServiceCategoryId]
-            : [];
+          ? data.professionalServiceCategoryId.map(cat => typeof cat === 'object' ? cat._id : cat)
+          : data.professionalServiceCategoryId ? [typeof data.professionalServiceCategoryId === 'object' ? data.professionalServiceCategoryId._id : data.professionalServiceCategoryId] : [];
 
         const subcategoryIds = Array.isArray(data.professionalServiceSubcategoryId)
           ? data.professionalServiceSubcategoryId.map(sub =>
@@ -375,7 +369,7 @@ const EditProfessionalProvider = () => {
           professionalServiceCategoryId: categoryIds,
           professionalServiceSubcategoryId: subcategoryIds,
           serviceId: data.serviceId?._id || data.serviceId || '',
-          amenities: amenityIds, // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Add this
+          amenities: amenityIds, // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Add this
           otherAmenities: data.otherAmenities || '',
           serviceName: data.serviceId?.name || '',
           countryId: data.countryId?._id || data.countryId || '',
@@ -395,17 +389,18 @@ const EditProfessionalProvider = () => {
           metaTitle: data.metaTitle || '',
           metaDescription: data.metaDescription || '',
           altphone: data.altphone || '',
-          experiance: providerdetails.experiance || '',
-          dob: providerdetails.dob ? providerdetails.dob.split('T')[0] : '',
-          pincode: providerdetails.pincode || '',
-          aadhar_number: documentnumber.aadhar_number || '',
-          pan_number: documentnumber.pan_number || '',
-          gas_bill_number: documentnumber.gas_bill_number || '',
-          business_number: documentnumber.business_number || '',
-          gst_number: documentnumber.gst_number || '',
-          passport_number: documentnumber.passport_number || '',
+          experiance: providerdetails?.experiance || '',
+          dob: providerdetails?.dob ? providerdetails.dob.split('T')[0] : '',
+          pincode: providerdetails?.pincode || '',
+          aadhar_number: documentnumber?.aadhar_number || '',
+          pan_number: documentnumber?.pan_number || '',
+          gas_bill_number: documentnumber?.gas_bill_number || '',
+          business_number: documentnumber?.business_number || '',
+          gst_number: documentnumber?.gst_number || '',
+          passport_number: documentnumber?.passport_number || '',
           slug: data.slug || generateSlug(data.business_name || ''),
         });
+        setFaqs(Array.isArray(data.faqs) ? data.faqs : []);
         slugManualRef.current = false;
 
         if (data.countryId?._id || data.countryId) {
@@ -423,25 +418,25 @@ const EditProfessionalProvider = () => {
         const documents = res.data.documents;
 
         const existingFilesData = {
-          image: data.image ? `https://api.doorstephub.com/${data.image}` : null,
-          logo: data.logo ? `https://api.doorstephub.com/${data.logo}` : null,
+          image: data.image ? `${URLS.FileBase}${data.image}` : null,
+          logo: data.logo ? `${URLS.FileBase}${data.logo}` : null,
           banner_image: documents?.banner_image
-            ? `https://api.doorstephub.com/${documents.banner_image}`
+            ? `${URLS.FileBase}${documents.banner_image}`
             : data.banner_image
-              ? `https://api.doorstephub.com/${data.banner_image}`
+              ? `${URLS.FileBase}${data.banner_image}`
               : null,
-          pan_card_front: documents?.pan_card_front ? `https://api.doorstephub.com/${documents.pan_card_front}` : null,
-          pan_card_back: documents?.pan_card_back ? `https://api.doorstephub.com/${documents.pan_card_back}` : null,
-          aadhar_card_front: documents?.aadhar_card_front ? `https://api.doorstephub.com/${documents.aadhar_card_front}` : null,
-          aadhar_card_back: documents?.aadhar_card_back ? `https://api.doorstephub.com/${documents.aadhar_card_back}` : null,
-          gst_bill: Array.isArray(documents?.gst_bill) && documents.gst_bill.length > 0 ? `https://api.doorstephub.com/${documents.gst_bill[0]}` : null,
-          business_proof: documents?.business_proof ? `https://api.doorstephub.com/${documents.business_proof}` : null,
-          gas_bill: documents?.gas_bill ? `https://api.doorstephub.com/${documents.gas_bill}` : null,
-          business_card: documents?.business_card ? `https://api.doorstephub.com/${documents.business_card}` : null,
-          bill_sample: documents?.bill_sample ? `https://api.doorstephub.com/${documents.bill_sample}` : null,
-          passport_front: documents?.passport_front ? `https://api.doorstephub.com/${documents.passport_front}` : null,
-          passport_back: documents?.passport_back ? `https://api.doorstephub.com/${documents.passport_back}` : null,
-          business_images: Array.isArray(documents?.business_images) ? documents.business_images.map((img) => `https://api.doorstephub.com/${img}`) : [],
+          pan_card_front: documents?.pan_card_front ? `${URLS.FileBase}${documents.pan_card_front}` : null,
+          pan_card_back: documents?.pan_card_back ? `${URLS.FileBase}${documents.pan_card_back}` : null,
+          aadhar_card_front: documents?.aadhar_card_front ? `${URLS.FileBase}${documents.aadhar_card_front}` : null,
+          aadhar_card_back: documents?.aadhar_card_back ? `${URLS.FileBase}${documents.aadhar_card_back}` : null,
+          gst_bill: Array.isArray(documents?.gst_bill) && documents.gst_bill.length > 0 ? `${URLS.FileBase}${documents.gst_bill[0]}` : null,
+          business_proof: documents?.business_proof ? `${URLS.FileBase}${documents.business_proof}` : null,
+          gas_bill: documents?.gas_bill ? `${URLS.FileBase}${documents.gas_bill}` : null,
+          business_card: documents?.business_card ? `${URLS.FileBase}${documents.business_card}` : null,
+          bill_sample: documents?.bill_sample ? `${URLS.FileBase}${documents.bill_sample}` : null,
+          passport_front: documents?.passport_front ? `${URLS.FileBase}${documents.passport_front}` : null,
+          passport_back: documents?.passport_back ? `${URLS.FileBase}${documents.passport_back}` : null,
+          business_images: Array.isArray(documents?.business_images) ? documents.business_images.map((img) => `${URLS.FileBase}${img}`) : [],
         };
 
         setExistingFiles(existingFilesData);
@@ -456,7 +451,7 @@ const EditProfessionalProvider = () => {
       } catch (error) {
         console.error('Failed to fetch provider data:', error);
         toast.error(error.response?.data?.message || 'Failed to load provider data');
-        navigate('/');
+        navigate('/AllprofessionalProviders');
       } finally {
         setFetchLoading(false);
       }
@@ -502,7 +497,7 @@ const EditProfessionalProvider = () => {
     const fetchCategories = async () => {
       try {
         const res = await axios.post(
-          'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-category/categoryForDropdown',
+          `${URLS.Base}v1/dhubApi/admin/professional-services-category/categoryForDropdown`,
           { serviceId: form.serviceId },
           {
             headers: {
@@ -526,9 +521,12 @@ const EditProfessionalProvider = () => {
   useEffect(() => {
     const token = getToken();
 
-    if (form.professionalServiceSubcategoryId.length === 0 || !token) {
-      if (!fetchLoading) {
-        setAmenities([]);
+    if (fetchLoading || !token) return;
+
+    if (form.professionalServiceSubcategoryId.length === 0) {
+      setAmenities([]);
+      // Only clear if not already empty to avoid loops
+      if (form.amenities.length > 0 || form.otherAmenities !== '') {
         setForm((prev) => ({ ...prev, amenities: [], otherAmenities: '' }));
       }
       return;
@@ -537,11 +535,12 @@ const EditProfessionalProvider = () => {
     const fetchAmenities = async () => {
       try {
         const allAmenities = [];
+        // Unique subcategory IDs to avoid redundant requests
+        const uniqueSubIds = Array.from(new Set(form.professionalServiceSubcategoryId));
 
-        // Fetch amenities for each selected subcategory
-        for (const subcategoryId of form.professionalServiceSubcategoryId) {
+        for (const subcategoryId of uniqueSubIds) {
           const res = await axios.post(
-            'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-amenities/dropdown',
+            `${URLS.Base}v1/dhubApi/admin/professional-services-amenities/dropdown`,
             { subcategoryId },
             {
               headers: {
@@ -556,13 +555,11 @@ const EditProfessionalProvider = () => {
           }
         }
 
-        // Remove duplicate amenities based on _id
         const uniqueAmenities = allAmenities.filter(
           (amenity, index, self) =>
             index === self.findIndex((a) => a._id === amenity._id)
         );
 
-        // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Always add "Other" option at the end
         const amenitiesWithOther = [
           ...uniqueAmenities,
           { _id: 'other', title: 'Other' }
@@ -571,7 +568,6 @@ const EditProfessionalProvider = () => {
         setAmenities(amenitiesWithOther);
       } catch (error) {
         console.error('Failed to fetch amenities:', error);
-        // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Even on error, show "Other" option
         setAmenities([{ _id: 'other', title: 'Other' }]);
       }
     };
@@ -583,20 +579,24 @@ const EditProfessionalProvider = () => {
   // Fetch Subcategories when categories change
   useEffect(() => {
     const token = getToken();
-    if (form.professionalServiceCategoryId.length === 0 || !token) {
-      setSubcategories([]);
-      setForm((prev) => ({ ...prev, professionalServiceSubcategoryId: [] }));
+    if (fetchLoading || !token || form.professionalServiceCategoryId.length === 0) {
+      if (!fetchLoading && form.professionalServiceCategoryId.length === 0) {
+        setSubcategories([]);
+        if (form.professionalServiceSubcategoryId.length > 0) {
+          setForm((prev) => ({ ...prev, professionalServiceSubcategoryId: [] }));
+        }
+      }
       return;
     }
 
     const fetchSubcategories = async () => {
       try {
         const allSubcategories = [];
+        const uniqueCatIds = Array.from(new Set(form.professionalServiceCategoryId));
 
-        // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Loop works for both single and multiple categories
-        for (const categoryId of form.professionalServiceCategoryId) {
+        for (const categoryId of uniqueCatIds) {
           const res = await axios.post(
-            'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-subcategory/subcategories-for-dropdown',
+            `${URLS.Base}v1/dhubApi/admin/professional-services-subcategory/subcategories-for-dropdown`,
             { categoryId },
             {
               headers: {
@@ -623,7 +623,7 @@ const EditProfessionalProvider = () => {
     };
 
     fetchSubcategories();
-  }, [form.professionalServiceCategoryId, getToken]);
+  }, [form.professionalServiceCategoryId, getToken, fetchLoading]);
 
   // Fetch Countries
   useEffect(() => {
@@ -665,7 +665,7 @@ const EditProfessionalProvider = () => {
     const fetchStates = async () => {
       try {
         const res = await axios.post(
-          'https://api.doorstephub.com/v1/dhubApi/admin/state/getstatesbycountryid',
+          `${URLS.Base}v1/dhubApi/admin/state/getstatesbycountryid`,
           { country_id: selectedCountry },
           {
             headers: {
@@ -706,7 +706,7 @@ const EditProfessionalProvider = () => {
     const fetchCities = async () => {
       try {
         const res = await axios.post(
-          'https://api.doorstephub.com/v1/dhubApi/admin/city/get-cities',
+          `${URLS.Base}v1/dhubApi/admin/city/get-cities`,
           { state_id: selectedState },
           {
             headers: {
@@ -749,17 +749,19 @@ const EditProfessionalProvider = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Add new handler for single category selection
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Add new handler for single category selection
   const handleCategoryChange = (e) => {
-    const selectedCategoryId = e.target.value;
+    const { value } = e.target;
+    // On autofill we get a stringified value.
+    const selectedValues = typeof value === 'string' ? value.split(',') : value;
 
     setForm((prev) => ({
       ...prev,
-      professionalServiceCategoryId: [selectedCategoryId], // Single value wrapped in array
-      professionalServiceSubcategoryId: [], // Reset subcategories when category changes
+      professionalServiceCategoryId: selectedValues,
+      professionalServiceSubcategoryId: [], // Reset subcategories when categories change
     }));
 
-    // Clear subcategories list
+    // Clear subcategories list to force refresh from new categories
     setSubcategories([]);
   };
 
@@ -944,7 +946,7 @@ const EditProfessionalProvider = () => {
       return;
     }
 
-    // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Validate: If "other" is selected, otherAmenities must be filled
+    // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Validate: If "other" is selected, otherAmenities must be filled
     if (form.amenities.includes('other') && !form.otherAmenities.trim()) {
       toast.error('Please specify custom amenities when "Other" is selected.');
       setLoading(false);
@@ -991,7 +993,7 @@ const EditProfessionalProvider = () => {
         return;
       }
 
-      // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Handle amenities - filter out "other" and only send actual amenity IDs
+      // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Handle amenities - filter out "other" and only send actual amenity IDs
       if (key === 'amenities') {
         const actualAmenities = Array.isArray(value)
           ? value.filter(id => id !== 'other')
@@ -1003,7 +1005,7 @@ const EditProfessionalProvider = () => {
         return;
       }
 
-      // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Append otherAmenities only if "other" is selected
+      // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Append otherAmenities only if "other" is selected
       if (key === 'otherAmenities') {
         if (form.amenities.includes('other') && value.trim()) {
           formData.append(key, value.trim());
@@ -1023,6 +1025,7 @@ const EditProfessionalProvider = () => {
     if (tags.length > 0) {
       formData.append('metakeywords', tags.join(', '));
     }
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
 
     // Add files
     Object.entries(files).forEach(([key, file]) => {
@@ -1052,7 +1055,7 @@ const EditProfessionalProvider = () => {
       };
 
       const res = await axios.put(
-        `https://api.doorstephub.com/v1/dhubApi/admin/professional-providers/update-professional-provider/${id}`,
+        `${URLS.Base}v1/dhubApi/admin/professional-providers/update-professional-provider/${id}`,
         formData,
         config
       );
@@ -1268,25 +1271,34 @@ const EditProfessionalProvider = () => {
                   <CustomSelect
                     id="professionalServiceCategoryId"
                     name="professionalServiceCategoryId"
-                    value={form.professionalServiceCategoryId[0] || ''} // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Get first value from array
-                    onChange={handleCategoryChange} // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Use new handler
+                    multiple
+                    value={form.professionalServiceCategoryId}
+                    onChange={handleCategoryChange}
                     fullWidth
                     required
+                    renderValue={(selected) => (
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                        {selected.map((value) => {
+                          const category = categories.find((cat) => cat._id === value);
+                          return category ? <Chip key={value} label={category.name} size="small" /> : null;
+                        })}
+                      </Box>
+                    )}
                   >
                     <MenuItem value="" disabled>
                       Select Category
                     </MenuItem>
                     {categories.map((cat) => (
                       <MenuItem key={cat._id} value={cat._id}>
+                        <Checkbox checked={form.professionalServiceCategoryId.indexOf(cat._id) > -1} />
                         {cat.name}
                       </MenuItem>
                     ))}
                   </CustomSelect>
 
-                  {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Optional: Show selected category name */}
                   {form.professionalServiceCategoryId.length > 0 && (
-                    <FormHelperText sx={{ color: 'primary.main' }}>
-                      Selected: {categories.find(cat => cat._id === form.professionalServiceCategoryId[0])?.name}
+                    <FormHelperText sx={{ color: 'primary.main', mt: 0.5 }}>
+                      {form.professionalServiceCategoryId.length} categories selected
                     </FormHelperText>
                   )}
                 </Grid>
@@ -1337,7 +1349,7 @@ const EditProfessionalProvider = () => {
                       const value = e.target.value;
                       setForm((prev) => ({ ...prev, amenities: value }));
 
-                      // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Clear otherAmenities if "other" is deselected
+                      // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Clear otherAmenities if "other" is deselected
                       if (!value.includes('other')) {
                         setForm((prev) => ({ ...prev, otherAmenities: '' }));
                       }
@@ -1397,7 +1409,7 @@ const EditProfessionalProvider = () => {
                   )}
                 </Grid>
 
-                {/* ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Other Amenities Text Field - Shows only when "Other" is selected */}
+                {/* ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Other Amenities Text Field - Shows only when "Other" is selected */}
                 {form.amenities.includes('other') && (
                   <Grid item xs={12} sm={4} md={3}>
                     <CustomFormLabel htmlFor="otherAmenities" required>
@@ -2268,6 +2280,12 @@ const EditProfessionalProvider = () => {
                   <FormHelperText>{form.metaDescription?.length || 0}/250 characters</FormHelperText>
                 </Grid>
               </Grid>
+            </ParentCard>
+
+            <ParentCard title="FAQs">
+              <Box sx={{ p: 2 }}>
+                <FaqFields faqs={faqs} setFaqs={setFaqs} />
+              </Box>
             </ParentCard>
 
             <Box display="flex" justifyContent="flex-end" gap={2} mt={3}>

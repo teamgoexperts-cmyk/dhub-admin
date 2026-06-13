@@ -14,6 +14,8 @@ import { Button, IconButton } from '@mui/material';
 import { URLS } from '../../Url';
 import { getEncodedImageUrl } from 'src/utils/imageHelper';
 import axios from 'axios';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 import {
   TextField,
   Avatar,
@@ -48,7 +50,8 @@ import {
   IconChartBar,
   IconSettingsAutomation,
   IconCircle,
-  IconDotsVertical
+  IconDotsVertical,
+  IconDownload
 } from '@tabler/icons-react';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Service Provider ' }];
@@ -291,9 +294,11 @@ const Providers = () => {
     if (!window.confirm(`Delete ${selectedProviders.length} provider(s)?`)) return;
     setLoading(true);
     try {
-      for (const provider of selectedProviders) {
-        await axios.delete(`${URLS.DeleteProvider}/${provider._id}`, { headers: { Authorization: `Bearer ${token}` } });
-      }
+      await axios.post(
+        URLS.BulkDeleteProvider,
+        { ids: selectedProviders.map((provider) => provider._id) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
       toast.success('Batch delete completed.');
       setSelectionModel([]);
       const deletedIds = new Set(selectedProviders.map((p) => p._id));
@@ -301,6 +306,27 @@ const Providers = () => {
       setFilteredData((prev) => prev.filter((item) => !deletedIds.has(item._id)));
     } catch (error) { toast.error('Bulk delete failed.'); }
     finally { setLoading(false); }
+  };
+
+  const handleExport = async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProviders, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: {
+          type: '',
+          searchQuery: search,
+          childcategoryId: selectedCategoryId,
+        },
+        responseType: 'blob',
+      });
+      downloadExcelBlob(res.data, `approved-service-providers-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export providers');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleBulkStatusUpdate = () => {
@@ -530,6 +556,9 @@ const Providers = () => {
                   Status ({selectionModel.length})
                 </Button>
               )}
+              <Button variant="contained" disabled={loading} onClick={handleExport} startIcon={<IconDownload size={18} />} sx={excelButtonSx}>
+                Export
+              </Button>
               {(rolesAndPermission.all_providers_delete || rolesAndPermission.accessAll) && (
                 <Button variant="outlined" color="error" disabled={selectionModel.length === 0} onClick={handleBulkDelete} startIcon={<IconTrash size={18} />}>
                   Delete ({selectionModel.length})

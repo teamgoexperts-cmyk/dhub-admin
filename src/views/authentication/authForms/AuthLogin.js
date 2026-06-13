@@ -67,10 +67,10 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
       )}
       {subtext}
 
-      <Box mt={3}>
-        <Divider>
-          <Typography component="span" color="textSecondary" variant="h6" fontWeight="400" px={2}>
-            Sign in
+      <Box mt={4} mb={3}>
+        <Divider sx={{ '&::before, &::after': { borderColor: 'rgba(255, 255, 255, 0.06)' } }}>
+          <Typography component="span" variant="body1" fontWeight="600" px={2} sx={{ color: '#71e7da', textTransform: 'uppercase', letterSpacing: '2px', fontSize: '0.7rem' }}>
+            Account Credentials
           </Typography>
         </Divider>
       </Box>
@@ -85,48 +85,98 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
         <Form noValidate onSubmit={handleSubmit}>
           <Stack spacing={2} mt={2}>
             <Box>
-              <CustomFormLabel htmlFor="email">Email Address</CustomFormLabel>
+              <CustomFormLabel htmlFor="email" sx={{ color: '#d9f5f1', fontWeight: '600', mb: 1 }}>Email Address</CustomFormLabel>
               <CustomTextField
                 fullWidth
                 id="email"
+                placeholder="admin@doorstephub.com"
                 {...getFieldProps('email')}
                 error={Boolean(touched.email && errors.email)}
                 helperText={touched.email && errors.email}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '12px',
+                    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+                    '& fieldset': { borderColor: 'rgba(0, 115, 103, 0.3)' },
+                    '&:hover fieldset': { borderColor: 'rgba(0, 115, 103, 0.5)' },
+                    '&.Mui-focused fieldset': { borderColor: '#007367' },
+                    '& input:-webkit-autofill': {
+                      WebkitBoxShadow: '0 0 0 1000px #0f2028 inset !important',
+                      WebkitTextFillColor: '#d9f5f1 !important',
+                    },
+                  },
+                  '& .MuiOutlinedInput-input': { color: '#d9f5f1' }
+                }}
               />
             </Box>
             <Box>
-              <CustomFormLabel htmlFor="password">Password</CustomFormLabel>
+              <CustomFormLabel htmlFor="password" sx={{ color: '#d9f5f1', fontWeight: '600', mb: 1 }}>Password</CustomFormLabel>
               <CustomTextField
                 fullWidth
                 type="password"
                 id="password"
+                placeholder="••••••••"
                 {...getFieldProps('password')}
                 error={Boolean(touched.password && errors.password)}
                 helperText={touched.password && errors.password}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '12px',
+                    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+                    '& fieldset': { borderColor: 'rgba(0, 115, 103, 0.3)' },
+                    '&:hover fieldset': { borderColor: 'rgba(0, 115, 103, 0.5)' },
+                    '&.Mui-focused fieldset': { borderColor: '#007367' },
+                    '& input:-webkit-autofill': {
+                      WebkitBoxShadow: '0 0 0 1000px #0f2028 inset !important',
+                      WebkitTextFillColor: '#d9f5f1 !important',
+                    },
+                  },
+                  '& .MuiOutlinedInput-input': { color: '#d9f5f1' }
+                }}
               />
             </Box>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
               <FormGroup>
                 <FormControlLabel
-                  control={<CustomCheckbox defaultChecked={false} />}
-                  label="Remember this device"
+                  control={<CustomCheckbox defaultChecked={false} sx={{ color: 'rgba(110, 255, 241, 0.4)' }} />}
+                  label={<Typography variant="body2" sx={{ color: '#d9f5f1', opacity: 0.8 }}>Remember this device</Typography>}
                 />
               </FormGroup>
               <Typography
                 component={Link}
                 to="/auth/forgot-password"
-                fontWeight="500"
-                sx={{ textDecoration: 'none', color: 'primary.main' }}
+                fontWeight="600"
+                variant="body2"
+                sx={{ textDecoration: 'none', color: '#71e7da', '&:hover': { color: '#fff' } }}
               >
                 Forgot Password?
               </Typography>
             </Stack>
-            <Box>
+            <Box mt={2}>
               <Button
                 fullWidth
                 type="submit"
                 variant="contained"
-                color="primary"
+                size="large"
+                sx={{
+                  py: 1.5,
+                  borderRadius: '12px',
+                  backgroundColor: '#007367',
+                  boxShadow: '0 8px 16px rgba(0, 115, 103, 0.24)',
+                  color: '#fff',
+                  fontWeight: '700',
+                  fontSize: '1.1rem',
+                  textTransform: 'none',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    backgroundColor: '#00897b',
+                    transform: 'translateY(-2px)',
+                    boxShadow: '0 12px 20px rgba(0, 115, 103, 0.3)',
+                  },
+                  '&:active': {
+                    transform: 'translateY(0)',
+                  }
+                }}
                 disabled={isSubmitting}
               >
                 {isSubmitting ? 'Signing in...' : 'Sign In'}

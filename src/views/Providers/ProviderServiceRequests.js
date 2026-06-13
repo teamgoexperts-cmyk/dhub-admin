@@ -8,6 +8,7 @@ import {
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
+import ImageHoverPreview from '../../components/shared/ImageHoverPreview';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useTheme, styled } from '@mui/material/styles';
@@ -36,6 +37,8 @@ import {
   Menu,
   ListItemIcon,
   ListItemText,
+  Checkbox,
+  OutlinedInput,
 } from '@mui/material';
 import axios from 'axios';
 
@@ -43,14 +46,14 @@ import { useNavigate } from 'react-router-dom';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Service Rates' }];
 
-// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ IMAGE URL HELPER
+// -- IMAGE URL HELPER
 const getImageUrl = (imagePath) => {
   if (!imagePath) return null;
   const cleanPath = imagePath.startsWith('/') ? imagePath.slice(1) : imagePath;
   return `https://api.doorstephub.com/${cleanPath}`;
 };
 
-// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ API CONFIGURATION
+// -- API CONFIGURATION
 const API_URLS = {
   CREATE: 'https://api.doorstephub.com/v1/dhubApi/admin/service-requests/create',
   GET_ALL: 'https://api.doorstephub.com/v1/dhubApi/admin/service-requests/all',
@@ -77,13 +80,13 @@ const StyledMenu = styled(Menu)(({ theme }) => ({
   },
 }));
 
-// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ GET PROVIDER ID FROM STORAGE/URL
+// ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ GET PROVIDER ID FROM STORAGE/URL
 const getProviderId = () => {
   return localStorage.getItem('ProfessionalProviderId') ||
     new URLSearchParams(window.location.search).get('providerId');
 };
 
-// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ GET TOKEN
+// ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ GET TOKEN
 const getToken = () => {
   try {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -94,7 +97,7 @@ const getToken = () => {
   }
 };
 
-// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ CATEGORIES & SUBCATEGORIES HOOK
+// ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ CATEGORIES & SUBCATEGORIES HOOK
 const useProviderCategories = (providerId, token) => {
   const [categories, setCategories] = useState([]);
   const [subcategories, setSubcategories] = useState([]);
@@ -110,7 +113,7 @@ const useProviderCategories = (providerId, token) => {
         { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
       );
       setCategories(res.data.data || []);
-      console.log('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Categories loaded:', res.data.data?.length);
+      console.log('Categories loaded:', res.data.data?.length);
     } catch (error) {
       toast.error('Failed to load categories');
       console.error('Categories error:', error);
@@ -130,7 +133,7 @@ const useProviderCategories = (providerId, token) => {
         { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
       );
       setSubcategories(res.data.data || []);
-      console.log('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Subcategories loaded:', res.data.data?.length);
+      console.log('Subcategories loaded:', res.data.data?.length);
     } catch (error) {
       toast.error('Failed to load subcategories');
       console.error('Subcategories error:', error);
@@ -152,7 +155,7 @@ const useProviderCategories = (providerId, token) => {
   return { categories, subcategories, loading, setSelectedCategory };
 };
 
-// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ VIEW DIALOG COMPONENT
+// ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ VIEW DIALOG COMPONENT
 const ServiceRequestViewDialog = ({ open, onClose, serviceData }) => {
   if (!serviceData) return null;
 
@@ -309,7 +312,323 @@ const ServiceRequestViewDialog = ({ open, onClose, serviceData }) => {
   );
 };
 
-// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ SERVICE REQUEST FORM (Add/Edit)
+// -- ADD FROM ADMIN RATES DIALOG --
+const BASE = 'https://api.doorstephub.com/v1/dhubApi/admin';
+
+const AddFromAdminRatesDialog = ({ open, onClose, providerId, token, onAdded, existingRates = [] }) => {
+  const [cities, setCities] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [subcategories, setSubcategories] = useState([]);
+
+  const [cityId, setCityId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [subcategoryIds, setSubcategoryIds] = useState([]);
+
+  const [rates, setRates] = useState([]);
+  const [selected, setSelected] = useState(new Set());
+  const [alreadyAdded, setAlreadyAdded] = useState(new Set());
+  const [loadingRates, setLoadingRates] = useState(false);
+  const [adding, setAdding] = useState(false);
+
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+  // on open: fetch cities + all categories + provider defaults
+  useEffect(() => {
+    if (!open || !providerId || !token) return;
+    setRates([]);
+    setSelected(new Set());
+
+    // cities
+    axios.post(`${BASE}/city/getallcitys`, {}, { headers })
+      .then(r => setCities(r.data.city || r.data.data || r.data.citys || []))
+      .catch(() => {});
+
+    // ALL admin-rate categories (not provider-scoped)
+    axios.post(`${BASE}/ondemandcategory/getallactiveondemandcategories`, {}, { headers })
+      .then(r => setCategories(r.data.categorys || r.data.ondemandcategorys || r.data.data || []))
+      .catch(() => {});
+
+    // provider defaults — pre-fill filters
+    axios.get(`${BASE}/service-requests/provider-info/${providerId}`, { headers })
+      .then(r => {
+        const d = r.data.data || {};
+        setCityId(d.cityId || '');
+        setCategoryId(d.categoryIds?.[0] || '');
+        setSubcategoryIds(d.subcategoryIds || []);
+      })
+      .catch(() => {});
+  }, [open, providerId, token]);
+
+  // load subcategories when category changes (admin rate subcategories)
+  useEffect(() => {
+    if (!categoryId || !token) { setSubcategories([]); setSubcategoryIds([]); return; }
+    axios.post(`${BASE}/ondemandsubcategory/getsubcategory`, { categoryId }, { headers })
+      .then(r => setSubcategories(r.data.ondemandsubcategorys || r.data.data || []))
+      .catch(() => {});
+  }, [categoryId]);
+
+  // load admin rates whenever filters change; auto-select already-added ones
+  useEffect(() => {
+    if (!open) return;
+    setLoadingRates(true);
+    setSelected(new Set());
+    axios.post(`${BASE}/service-requests/get-admin-rates`, { cityId, categoryId, subcategoryIds }, { headers })
+      .then(r => {
+        const loaded = r.data.data || [];
+        setRates(loaded);
+
+        // build a set of names already on this provider (name+categoryId as key)
+        const existingKeys = new Set(
+          existingRates.map(e => `${(e.name || '').toLowerCase().trim()}__${e.categoryId || ''}`)
+        );
+        const alreadySet = new Set();
+        const preSelected = new Set();
+        loaded.forEach(rate => {
+          const key = `${(rate.name || '').toLowerCase().trim()}__${rate.categoryId || ''}`;
+          if (existingKeys.has(key)) {
+            alreadySet.add(rate.uid);
+            preSelected.add(rate.uid);
+          }
+        });
+        setAlreadyAdded(alreadySet);
+        setSelected(preSelected);
+      })
+      .catch(() => setRates([]))
+      .finally(() => setLoadingRates(false));
+  }, [open, cityId, categoryId, subcategoryIds]);
+
+  // selection helpers — already-added rows stay selected but can't be deselected
+  const selectableUids = rates.filter(r => !alreadyAdded.has(r.uid)).map(r => r.uid);
+  const allSelected = selectableUids.length > 0 && selectableUids.every(uid => selected.has(uid));
+  const toggleAll = () => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (allSelected) {
+        selectableUids.forEach(uid => next.delete(uid));
+      } else {
+        selectableUids.forEach(uid => next.add(uid));
+      }
+      return next;
+    });
+  };
+  const toggleOne = (uid) => {
+    if (alreadyAdded.has(uid)) return; // cannot deselect already-added
+    setSelected(prev => {
+      const next = new Set(prev);
+      next.has(uid) ? next.delete(uid) : next.add(uid);
+      return next;
+    });
+  };
+
+  // add selected — only items NOT already added
+  const newlySelected = [...selected].filter(uid => !alreadyAdded.has(uid));
+  const handleAdd = async () => {
+    if (newlySelected.length === 0) return;
+    const selectedItems = rates
+      .filter(r => newlySelected.includes(r.uid))
+      .map(r => ({ rateId: r.rateId, subcategoryId: r.subcategoryId, subcategoryName: r.subcategoryName }));
+
+    setAdding(true);
+    try {
+      const res = await axios.post(
+        `${BASE}/service-requests/add-selected-rates/${providerId}`,
+        { selectedItems },
+        { headers }
+      );
+      toast.success(res.data.message || `${selected.size} rate(s) added`);
+      onAdded();
+      onClose();
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to add rates');
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', bgcolor: 'warning.lighter' }}>
+        <Typography variant="h5" fontWeight={700} color="warning.dark">Add from Admin Rates</Typography>
+        <IconButton onClick={onClose} size="small"><IconX /></IconButton>
+      </DialogTitle>
+      <Divider />
+
+      {/* Filters */}
+      <Box sx={{ px: 2.5, py: 2, bgcolor: 'background.default', borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Grid container spacing={1.5} alignItems="center">
+          <Grid item xs={12} sm={4}>
+            <TextField
+              select
+              label="City"
+              value={cityId}
+              onChange={e => { setCityId(e.target.value); setCategoryId(''); setSubcategoryIds([]); }}
+              fullWidth
+              size="small"
+              InputLabelProps={{ shrink: true }}
+              SelectProps={{ displayEmpty: true }}
+            >
+              <MenuItem value=""><em>All Cities</em></MenuItem>
+              {cities.map(c => <MenuItem key={c._id} value={c._id}>{c.cityName || c.name}</MenuItem>)}
+            </TextField>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <TextField
+              select
+              label="Category"
+              value={categoryId}
+              onChange={e => { setCategoryId(e.target.value); setSubcategoryIds([]); }}
+              fullWidth
+              size="small"
+              InputLabelProps={{ shrink: true }}
+              SelectProps={{ displayEmpty: true }}
+            >
+              <MenuItem value=""><em>All Categories</em></MenuItem>
+              {categories.map(c => <MenuItem key={c._id} value={c._id}>{c.name}</MenuItem>)}
+            </TextField>
+          </Grid>
+          <Grid item xs={12} sm={4}>
+            <TextField
+              select
+              label="Subcategory"
+              value={subcategoryIds}
+              onChange={e => setSubcategoryIds(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
+              fullWidth
+              size="small"
+              disabled={!categoryId}
+              InputLabelProps={{ shrink: true }}
+              SelectProps={{
+                multiple: true,
+                displayEmpty: true,
+                renderValue: (selected) => selected.length === 0
+                  ? <em style={{ color: '#aaa' }}>All Subcategories</em>
+                  : selected.map(id => subcategories.find(s => s._id === id)?.name).filter(Boolean).join(', '),
+              }}
+            >
+              {subcategories.map(s => (
+                <MenuItem key={s._id} value={s._id}>
+                  <Checkbox checked={subcategoryIds.includes(s._id)} size="small" />
+                  {s.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+        </Grid>
+      </Box>
+
+      {/* Rates List */}
+      <DialogContent sx={{ p: 0, maxHeight: 420, overflowY: 'auto' }}>
+        {loadingRates ? (
+          <Box display="flex" justifyContent="center" alignItems="center" py={6}>
+            <Typography color="text.secondary">Loading rates...</Typography>
+          </Box>
+        ) : rates.length === 0 ? (
+          <Box display="flex" justifyContent="center" alignItems="center" py={6}>
+            <Typography color="text.secondary">No admin rates found for the selected filters.</Typography>
+          </Box>
+        ) : (
+          <Box>
+            {/* Select all header */}
+            <Box
+              sx={{ px: 2.5, py: 1.2, display: 'flex', alignItems: 'center', gap: 1.5,
+                bgcolor: 'primary.lighter', borderBottom: '1px solid', borderColor: 'divider', position: 'sticky', top: 0, zIndex: 1 }}
+            >
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={toggleAll}
+                style={{ width: 16, height: 16, cursor: 'pointer' }}
+              />
+              <Typography variant="caption" fontWeight={700} color="primary.dark">
+                {allSelected ? 'Deselect All' : `Select All (${selectableUids.length})`}
+              </Typography>
+              <Box sx={{ ml: 'auto', display: 'flex', gap: 1, alignItems: 'center' }}>
+                {alreadyAdded.size > 0 && (
+                  <Chip label={`${alreadyAdded.size} already added`} size="small" color="success" variant="outlined" />
+                )}
+                {newlySelected.length > 0 && (
+                  <Chip label={`${newlySelected.length} new`} size="small" color="primary" />
+                )}
+              </Box>
+            </Box>
+
+            {/* Rate rows */}
+            {rates.map(rate => {
+              const isAdded = alreadyAdded.has(rate.uid);
+              const isChecked = selected.has(rate.uid);
+              return (
+              <Box
+                key={rate.uid}
+                onClick={() => toggleOne(rate.uid)}
+                sx={{
+                  px: 2.5, py: 1.5,
+                  display: 'flex', alignItems: 'center', gap: 2,
+                  borderBottom: '1px solid', borderColor: 'divider',
+                  cursor: isAdded ? 'default' : 'pointer',
+                  opacity: isAdded ? 0.7 : 1,
+                  bgcolor: isAdded ? 'success.lighter' : isChecked ? 'primary.lighter' : 'background.paper',
+                  '&:hover': { bgcolor: isAdded ? 'success.lighter' : isChecked ? 'primary.lighter' : 'action.hover' },
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  onChange={() => toggleOne(rate.uid)}
+                  onClick={e => e.stopPropagation()}
+                  disabled={isAdded}
+                  style={{ width: 16, height: 16, cursor: isAdded ? 'default' : 'pointer', flexShrink: 0 }}
+                />
+                <ImageHoverPreview
+                  imagePath={Array.isArray(rate.image) ? rate.image[0] : rate.image}
+                  alt={rate.name}
+                  row={rate}
+                  fallback={rate.name?.charAt(0)}
+                  variant="rounded"
+                  avatarSx={{ width: 44, height: 44, flexShrink: 0 }}
+                />
+                <Box flex={1} minWidth={0}>
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Typography variant="body2" fontWeight={600} noWrap>{rate.name}</Typography>
+                    {isAdded && <Chip label="Added" size="small" color="success" sx={{ height: 18, fontSize: 10 }} />}
+                  </Box>
+                  <Typography variant="caption" color="text.secondary" noWrap>
+                    {rate.categoryName}{rate.subcategoryName ? ` / ${rate.subcategoryName}` : ''}
+                  </Typography>
+                </Box>
+                <Box textAlign="right" flexShrink={0}>
+                  <Typography variant="body2" fontWeight={700} color="success.main">
+                    {'₹'}{rate.offerPrice > 0 ? rate.offerPrice : rate.price}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">{rate.priceUnit}</Typography>
+                </Box>
+              </Box>
+              );
+            })}
+          </Box>
+        )}
+      </DialogContent>
+
+      <Divider />
+      <DialogActions sx={{ px: 3, py: 2, justifyContent: 'space-between' }}>
+        <Typography variant="body2" color="text.secondary">
+          {newlySelected.length} new selected &nbsp;
+          {alreadyAdded.size > 0 && `· ${alreadyAdded.size} already exist`}
+        </Typography>
+        <Box display="flex" gap={1}>
+          <Button variant="outlined" onClick={onClose} disabled={adding}>Cancel</Button>
+          <Button
+            variant="contained" color="warning"
+            onClick={handleAdd}
+            disabled={newlySelected.length === 0 || adding}
+          >
+            {adding ? 'Adding...' : `Add ${newlySelected.length > 0 ? `(${newlySelected.length})` : ''} Selected`}
+          </Button>
+        </Box>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+// SERVICE REQUEST FORM (Add/Edit)
 const ServiceRequestForm = ({
   onClose,
   onSubmit,
@@ -864,7 +1183,7 @@ const ServiceRequestForm = ({
   );
 };
 
-// ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ MAIN COMPONENT
+// ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ MAIN COMPONENT
 const ServiceRequests = () => {
   const theme = useTheme();
 
@@ -881,6 +1200,9 @@ const ServiceRequests = () => {
   const [loading, setLoading] = useState(false);
   const [actionMenuAnchor, setActionMenuAnchor] = useState(null);
   const [selectedRow, setSelectedRow] = useState(null);
+  const [syncing, setSyncing] = useState(false);
+  const [adminRatesDialogOpen, setAdminRatesDialogOpen] = useState(false);
+  const [selectedRows, setSelectedRows] = useState([]);
 
   const providerId = getProviderId();
   const token = getToken();
@@ -888,7 +1210,7 @@ const ServiceRequests = () => {
 
   const navigate = useNavigate();
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ GET ALL SERVICE REQUESTS
+  // ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ GET ALL SERVICE REQUESTS
   const getData = useCallback(async () => {
     if (!providerId || !token) {
       if (!providerId) toast.error('No provider selected');
@@ -908,36 +1230,36 @@ const ServiceRequests = () => {
 
       setData(res.data.data || []);
       setStats(res.data.stats || { total: 0, pending: 0, approved: 0, rejected: 0, inactive: 0 });
-      console.log('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Loaded requests:', res.data.data?.length || 0);
+      console.log('Loaded requests:', res.data.data?.length || 0);
     } catch (error) {
-      console.error('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚ÂÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Error:', error.response?.data);
+      console.error('Error:', error.response?.data);
       toast.error(error.response?.data?.message || 'Failed to load requests');
     } finally {
       setLoading(false);
     }
   }, [providerId, token, statusFilter, search]);
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ GET SINGLE SERVICE REQUEST (for Edit)
+  // ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ GET SINGLE SERVICE REQUEST (for Edit)
   const getSingleRequest = async (requestId) => {
     setLoading(true);
     try {
-      console.log('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ Fetching request:', requestId);
+      console.log('Fetching request:', requestId);
       const res = await axios.get(`${API_URLS.GET_SINGLE}/${requestId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      console.log('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Request data:', res.data.data);
+      console.log('Request data:', res.data.data);
       setEditData(res.data.data);
       setIsEditMode(true);
       setShowForm(true);
     } catch (error) {
-      console.error('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚ÂÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Fetch error:', error.response?.data);
+      console.error('Fetch error:', error.response?.data);
       toast.error('Failed to load request details');
     } finally {
       setLoading(false);
     }
   };
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ CRUD Operations
+  // ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ CRUD Operations
   const handleSubmit = async (formData, id = null) => {
     if (!token) {
       toast.error('Authentication token missing. Please log in.');
@@ -948,27 +1270,27 @@ const ServiceRequests = () => {
     try {
       let res;
       if (id) {
-        // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ UPDATE
-        console.log('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â Updating request:', id);
+        // ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ UPDATE
+        console.log('Updating request:', id);
         res = await axios.put(`${API_URLS.UPDATE}/${id}`, formData, {
           headers: { Authorization: `Bearer ${token}` }
         });
       } else {
-        // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ CREATE
-        console.log('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â°ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¤ Creating request...');
+        // ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ CREATE
+        console.log('Creating request...');
         res = await axios.post(API_URLS.CREATE, formData, {
           headers: { Authorization: `Bearer ${token}` }
         });
       }
 
-      console.log('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Success:', res.data);
+      console.log('Success:', res.data);
       toast.success(res.data.message);
       setShowForm(false);
       setIsEditMode(false);
       setEditData(null);
       getData();
     } catch (error) {
-      console.error('ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚ÂÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ Submit error:', error.response?.data);
+      console.error('Submit error:', error.response?.data);
       toast.error(error.response?.data?.message || 'Operation failed');
     } finally {
       setLoading(false);
@@ -987,6 +1309,24 @@ const ServiceRequests = () => {
       getData();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Delete failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!selectedRows.length) return;
+    if (!window.confirm(`Delete ${selectedRows.length} selected service(s)?`)) return;
+    setLoading(true);
+    try {
+      await Promise.all(selectedRows.map(id =>
+        axios.delete(`${API_URLS.DELETE}/${id}`, { headers: { Authorization: `Bearer ${token}` } })
+      ));
+      toast.success(`${selectedRows.length} service(s) deleted`);
+      setSelectedRows([]);
+      getData();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Bulk delete failed');
     } finally {
       setLoading(false);
     }
@@ -1040,39 +1380,45 @@ const ServiceRequests = () => {
   };
 
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ DATAGRID COLUMNS
+  // ÃƒÆ'Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å"ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ DATAGRID COLUMNS
   const columns = useMemo(() => [
     {
       field: 'sno',
-      headerName: 'S.No',
-      width: 60,
+      headerName: '#',
+      width: 52,
       sortable: false,
       align: 'center',
       headerAlign: 'center',
       renderCell: (params) => (
-        <Typography variant="body2" fontWeight={600}>
+        <Typography variant="body2" fontWeight={600} color="text.secondary">
           {params.api.getSortedRowIds().indexOf(params.id) + 1}
         </Typography>
       )
     },
     {
       field: 'serviceInfo',
-      headerName: 'Service Info',
-      flex: 1.5,
-      minWidth: 200,
+      headerName: 'Service',
+      flex: 2,
+      minWidth: 220,
       renderCell: (params) => (
         <Box display="flex" alignItems="center" gap={1.5}>
-          <Avatar
-            src={getImageUrl(params.row.image)}
-            sx={{ width: 40, height: 40 }}
-          >
-            {params.row.name?.charAt(0)?.toUpperCase()}
-          </Avatar>
-          <Box>
-            <Typography variant="body2" fontWeight={600} noWrap>
+          <ImageHoverPreview
+            imagePath={params.row.image}
+            alt={params.row.name}
+            row={params.row}
+            fallback={params.row.name?.charAt(0)?.toUpperCase()}
+            variant="rounded"
+            avatarSx={{ width: 42, height: 42, flexShrink: 0 }}
+          />
+          <Box minWidth={0}>
+            <Typography variant="body2" fontWeight={700} noWrap>
               {params.row.name}
             </Typography>
-
+            {params.row.description && (
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                {params.row.description}
+              </Typography>
+            )}
           </Box>
         </Box>
       )
@@ -1081,43 +1427,57 @@ const ServiceRequests = () => {
       field: 'category',
       headerName: 'Category',
       flex: 1,
-      minWidth: 120,
-      renderCell: (params) => (
-        <Typography variant="body2" noWrap>
-          {params.row.categoryName}
-        </Typography>
-      )
-    },
-    {
-      field: 'subcategory',
-      headerName: 'Subcategory',
-      flex: 1,
       minWidth: 130,
       renderCell: (params) => (
-        <Typography variant="body2" noWrap>
-          {params.row.subcategoryId?.name || params.row.subcategoryName}
-        </Typography>
-      )
-    },
-    {
-      field: 'price',
-      headerName: 'Price',
-      width: 110,
-      renderCell: (params) => (
-        <Box display="flex" flexDirection="column" justifyContent="center">
-          <Typography variant="subtitle2" fontWeight={700} color="primary.main" sx={{ lineHeight: 1.2 }}>
-            Rs {params.row.price}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1 }}>
-            {params.row.priceUnit}
+        <Box minWidth={0}>
+          <Typography variant="body2" fontWeight={500} noWrap>{params.row.categoryName}</Typography>
+          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+            {params.row.subcategoryId?.name || params.row.subcategoryName}
           </Typography>
         </Box>
       )
     },
     {
+      field: 'price',
+      headerName: 'Pricing',
+      flex: 0.8,
+      minWidth: 120,
+      renderCell: (params) => {
+        const sale = params.row.salePrice || params.row.price;
+        const purchase = params.row.purchasePrice;
+        return (
+          <Box display="flex" flexDirection="column" justifyContent="center">
+            <Typography variant="subtitle2" fontWeight={700} color="success.main" sx={{ lineHeight: 1.3 }}>
+              Rs {sale}
+            </Typography>
+            {purchase > 0 && (
+              <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1 }}>
+                Cost: Rs {purchase}
+              </Typography>
+            )}
+            <Typography variant="caption" color="text.disabled" sx={{ lineHeight: 1 }}>
+              {params.row.priceUnit}
+            </Typography>
+          </Box>
+        );
+      }
+    },
+    {
+      field: 'warranty',
+      headerName: 'Warranty',
+      width: 88,
+      align: 'center',
+      headerAlign: 'center',
+      renderCell: (params) => (
+        <Typography variant="body2" fontWeight={600} color={params.row.warrantyDays > 0 ? 'primary.main' : 'text.disabled'}>
+          {params.row.warrantyDays > 0 ? `${params.row.warrantyDays}d` : '-'}
+        </Typography>
+      )
+    },
+    {
       field: 'status',
       headerName: 'Status',
-      width: 100,
+      width: 110,
       align: 'center',
       headerAlign: 'center',
       renderCell: (params) => {
@@ -1133,18 +1493,16 @@ const ServiceRequests = () => {
     },
     {
       field: 'action',
-      headerName: 'Action',
-      width: 320,
-      minWidth: 180,
-      headerAlign: 'left',
+      headerName: '',
+      width: 48,
       sortable: false,
       filterable: false,
+      align: 'center',
+      headerAlign: 'center',
       renderCell: (params) => (
-        <Box display="flex" alignItems="center" justifyContent="center" height="100%">
-          <IconButton size="small" onClick={(e) => handleActionMenuOpen(e, params.row)} sx={{ p: 0 }}>
-            <IconDotsVertical size={20} />
-          </IconButton>
-        </Box>
+        <IconButton size="small" onClick={(e) => handleActionMenuOpen(e, params.row)}>
+          <IconDotsVertical size={18} />
+        </IconButton>
       ),
     },
   ], [loading, theme.palette]);
@@ -1168,6 +1526,16 @@ const ServiceRequests = () => {
     <PageContainer title="Service Requests" description="Manage service requests for professional providers">
       <Breadcrumb title="Service Requests" items={BCrumb} />
       <ToastContainer position="top-right" autoClose={3000} />
+
+      {/* ADD FROM ADMIN RATES DIALOG */}
+      <AddFromAdminRatesDialog
+        open={adminRatesDialogOpen}
+        onClose={() => setAdminRatesDialogOpen(false)}
+        providerId={providerId}
+        token={token}
+        onAdded={() => { getData(); }}
+        existingRates={data}
+      />
 
       {/* VIEW DIALOG */}
       <ServiceRequestViewDialog
@@ -1243,6 +1611,36 @@ const ServiceRequests = () => {
             >
               Add Request
             </Button>
+            <Button
+              variant="contained"
+              color="warning"
+              onClick={() => setAdminRatesDialogOpen(true)}
+              disabled={loading}
+              startIcon={<IconRefresh size={20} />}
+              sx={{ mr: 1 }}
+            >
+              Add from Admin Rates
+            </Button>
+            {selectedRows.length > 0 && (
+              <Button
+                variant="contained"
+                color="error"
+                onClick={handleBulkDelete}
+                disabled={loading}
+                startIcon={<IconTrash size={20} />}
+                sx={{ mr: 1 }}
+              >
+                Delete ({selectedRows.length})
+              </Button>
+            )}
+            <Button
+              variant="outlined"
+              color="primary"
+              onClick={() => navigate(-1)}
+              startIcon={<IconArrowBackUp />}
+            >
+              Back
+            </Button>
           </Box>
         </Box>
 
@@ -1257,6 +1655,9 @@ const ServiceRequests = () => {
               initialState={{
                 pagination: { paginationModel: { pageSize: 10 } },
               }}
+              checkboxSelection
+              rowSelectionModel={selectedRows}
+              onRowSelectionModelChange={(ids) => setSelectedRows(ids)}
               disableRowSelectionOnClick
               autoHeight={false}
               sx={{

@@ -13,6 +13,7 @@ import {
   IconRefresh, IconBriefcase, IconUsers, IconStar,
   IconListDetails, IconCategory, IconMapPin, IconHierarchy,
   IconUserExclamation, IconDiscountCheck, IconBuildingStore,
+  IconTicket, IconLifebuoy,
 } from '@tabler/icons-react';
 import { URLS } from '../../../Url';
 
@@ -160,6 +161,7 @@ const StatCard = ({ card, stats, onClick, isActive, expandable }) => {
     stats?.section2?.[key] ||
     stats?.section3?.[key] ||
     stats?.section1?.[key] ||
+    stats?.support?.[key] ||
     0;
 
   const activeBreakdown = card.statusBreakdown?.find((s) => s.label === 'Active');
@@ -362,6 +364,7 @@ const TopCards = () => {
   const [expandedCard, setExpandedCard] = useState(null); // 'vp' | 'sc' | 'ps' | null
   const [vpStats, setVpStats] = useState(null);
   const [scStats, setScStats] = useState(null);
+  const [supportStats, setSupportStats] = useState(null);
   const [loadingExpanded, setLoadingExpanded] = useState(false);
 
   // ── Main card configs ────────────────────────────────────────────────────
@@ -415,41 +418,69 @@ const TopCards = () => {
 
   const professionalServicesCards = [
     {
-      key: 'professionalCategoriesCount', title: 'Categories', iconNode: <IconCategory size={22} color="#fff" />, path: '/professional-services/categories', layout: 'featured',
+      key: 'professionalCategoriesCount', title: 'Categories', iconNode: <IconCategory size={22} color="#fff" />, path: '/professional-categories', layout: 'featured',
       featuredNote: 'Catalog structure',
-      footerLabel: 'Subcategories',
+      footerLabel: 'Sub-depth',
+      footerValue: stats?.section2?.professionalSubcategoriesCount > 0 ? 'Linked' : 'None',
       statusBreakdown: [{ label: 'Subcategories', key: 'professionalSubcategoriesCount' }],
-      getValue: (d) => d?.section2?.professionalCategoriesCount ?? d?.section3?.professionalCategoriesCount ?? 0,
+      getValue: (d) => d?.section2?.professionalCategoriesCount ?? 0,
     },
     {
-      key: 'professionalSubcategoriesCount', title: 'Subcategories', iconNode: <IconListDetails size={22} color="#fff" />, path: '/professional-services/subcategories', layout: 'featured',
+      key: 'professionalSubcategoriesCount', title: 'Subcategories', iconNode: <IconListDetails size={22} color="#fff" />, path: '/professional-subcategories', layout: 'featured',
       featuredNote: 'Linked catalog depth',
-      footerLabel: 'Available',
-      getValue: (d) => d?.section2?.professionalSubcategoriesCount ?? d?.section3?.professionalSubcategoriesCount ?? 0,
+      footerLabel: 'Status',
+      footerValue: '100%',
+      getValue: (d) => d?.section2?.professionalSubcategoriesCount ?? 0,
     },
     {
       key: 'professionalProviders', title: 'Providers',
       iconNode: <IconUsers size={22} color="#fff" />,
+      path: '/AllprofessionalProviders',
       layout: 'featured',
       featuredNote: 'Provider pool',
+      footerLabel: 'Active rate',
+      footerValue: stats?.section2 ? `${Math.round(((stats.section2.activeProfessionalCount || 0) / ((stats.section2.activeProfessionalCount || 0) + (stats.section2.inactiveProfessionalCount || 0) + (stats.section2.blockedProfessionalCount || 0) || 1)) * 100)}%` : '0%',
       statusBreakdown: [{ label: 'Active', key: 'activeProfessionalCount' }, { label: 'Inactive', key: 'inactiveProfessionalCount' }, { label: 'Blocked', key: 'blockedProfessionalCount' }],
-      getValue: (d) => (d?.section2?.activeProfessionalCount ?? 0) + (d?.section2?.inactiveProfessionalCount ?? 0) + (d?.section2?.blockedProfessionalCount ?? 0),
+      getValue: (d) => d?.section2?.professionalProviderCount ?? (d?.section2?.activeProfessionalCount || 0) + (d?.section2?.inactiveProfessionalCount || 0) + (d?.section2?.blockedProfessionalCount || 0),
     },
     {
       key: 'professionalBookingsCount', title: 'Bookings', iconNode: <IconBriefcase size={22} color="#fff" />, path: '/bookings/professional/all', layout: 'featured',
-      featuredNote: 'Booking status breakdown',
+      featuredNote: 'Booking breakdown',
+      footerLabel: 'Success rate',
+      footerValue: stats?.section2 ? `${Math.round(((stats.section2.completedProfessionalBookingsCount || 0) / (stats.section2.professionalBookingsCount || 1)) * 100)}%` : '0%',
       statusBreakdown: [
         { label: 'Pending', key: 'pendingProfessionalBookingsCount' },
         { label: 'In Progress', key: 'inProgressProfessionalBookingsCount' },
         { label: 'Completed', key: 'completedProfessionalBookingsCount' },
       ],
-      getValue: (d) => d?.section2?.professionalBookingsCount ?? d?.section3?.professionalBookingsCount ?? 0,
+      getValue: (d) => d?.section2?.professionalBookingsCount ?? 0,
     },
     {
-      key: 'amenitiesCount', title: 'Amenities', iconNode: <IconStar size={22} color="#fff" />, path: '/professional-services/amenities', layout: 'featured',
+      key: 'amenitiesCount', title: 'Amenities', iconNode: <IconStar size={22} color="#fff" />, path: '/amenities', layout: 'featured',
       featuredNote: 'Amenities catalog',
-      footerLabel: 'Coverage',
-      getValue: (d) => d?.section2?.amenitiesCount ?? d?.section3?.amenitiesCount ?? 0,
+      footerLabel: 'Usage',
+      footerValue: '100%',
+      getValue: (d) => d?.section2?.amenitiesCount ?? 0,
+    },
+  ];
+
+  const supportCards = [
+    {
+      key: 'total', title: 'Total Tickets', iconNode: <IconTicket size={22} color="#fff" />, path: '/ondemandservice/provider-complaints',
+      statusBreakdown: [
+        { label: 'Pending', key: 'pending' },
+        { label: 'Resolved', key: 'resolved' },
+        { label: 'High Priority', key: 'highPriority' }
+      ],
+      getValue: (d) => d?.support?.total ?? 0,
+    },
+    {
+      key: 'today', title: "Today's Activity", iconNode: <IconClock size={22} color="#fff" />, path: '/ondemandservice/provider-complaints',
+      statusBreakdown: [
+        { label: 'Today Pending', key: 'todayPending' },
+        { label: 'Today Resolved', key: 'todayResolved' }
+      ],
+      getValue: (d) => (d?.support?.todayPending || 0) + (d?.support?.todayResolved || 0),
     },
   ];
 
@@ -458,10 +489,52 @@ const TopCards = () => {
     (async () => {
       try {
         setLoading(true); setError(null);
-        const dashRes = await axios.get(URLS.Getdashboardcard);
+        const [dashRes, catRes, subRes, provRes, statsRes, amenRes] = await Promise.all([
+          axios.get(URLS.Getdashboardcard),
+          axios.get(URLS.GetProfessionalCategoriesList).catch(() => ({ data: { data: [] } })),
+          axios.get(URLS.GetProfessionalSubcategoriesList).catch(() => ({ data: { data: [] } })),
+          axios.get(URLS.GetProfessionalProviders).catch(() => ({ data: { data: [] } })),
+          axios.get(URLS.GetProfessionalStats, { headers: authHdr() }).catch(() => ({ data: { data: {} } })),
+          axios.get(URLS.GetProfessionalAmenitiesList).catch(() => ({ data: { data: [] } })),
+        ]);
 
         if (dashRes?.data?.status === true && dashRes?.data?.dashboardData) {
-          setStats(dashRes.data.dashboardData);
+          const fetchedStats = dashRes.data.dashboardData;
+          
+          // Strictly use professional services stats from real-time dynamic APIs
+          if (!fetchedStats.section2) fetchedStats.section2 = {};
+          
+          fetchedStats.section2.professionalCategoriesCount = catRes.data?.category?.length || 0;
+          fetchedStats.section2.professionalSubcategoriesCount = subRes.data?.subcategory?.length || 0;
+          
+          // Providers breakdown
+          const providers = provRes.data?.data || [];
+          fetchedStats.section2.professionalProviderCount = provRes.data?.count || providers.length || 0;
+          fetchedStats.section2.activeProfessionalCount = providers.filter(p => p.status === 'active').length || 0;
+          fetchedStats.section2.inactiveProfessionalCount = providers.filter(p => p.status === 'inactive').length || 0;
+          fetchedStats.section2.blockedProfessionalCount = providers.filter(p => p.status === 'blocked').length || 0;
+
+          // Bookings
+          const bookingStats = statsRes.data?.data || {};
+          fetchedStats.section2.professionalBookingsCount = bookingStats.all || bookingStats.totalBookings || 0;
+          fetchedStats.section2.pendingProfessionalBookingsCount = bookingStats.pending || 0;
+          fetchedStats.section2.inProgressProfessionalBookingsCount = bookingStats['in-progress'] || bookingStats.inProgress || 0;
+          fetchedStats.section2.completedProfessionalBookingsCount = bookingStats.completed || 0;
+
+          // Amenities
+          fetchedStats.section2.amenitiesCount = amenRes.data?.data?.length || amenRes.data?.count || 0;
+
+          // Support Stats
+          try {
+            const supportRes = await axios.get(URLS.SupportTicketsSummary, { headers: authHdr() });
+            if (supportRes.data?.success) {
+              fetchedStats.support = supportRes.data.data;
+            }
+          } catch (e) {
+            console.error('Failed to fetch support summary:', e);
+          }
+
+          setStats(fetchedStats);
         } else throw new Error('Invalid API response');
       } catch (err) {
         setError(err.response?.status === 404 ? 'Dashboard endpoint not found' : err.message || 'Failed to load statistics');
@@ -611,6 +684,22 @@ const TopCards = () => {
                   ? () => handleExpand(card.expandKey)
                   : card.path ? () => navigate(card.path) : undefined
               }
+            />
+          </Grid>
+        ))}
+      </Grid>
+
+      <Box sx={{ height: '1px', bgcolor: 'divider', mb: 3, opacity: 0.5 }} />
+
+      {/* ── Support & Complaints ─────────────────────────────────────────── */}
+      <SectionHeader label="Support & Complaints" />
+      <Grid container spacing={2.5} mb={1.5}>
+        {supportCards.map((card, i) => (
+          <Grid key={i} size={{ xs: 12, sm: 6, md: 6, lg: 4 }}>
+            <StatCard
+              card={card}
+              stats={stats}
+              onClick={card.path ? () => navigate(card.path) : undefined}
             />
           </Grid>
         ))}

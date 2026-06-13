@@ -80,6 +80,7 @@ const CRMWebsiteBookings = Loadable(lazy(() => import('../views/Bookings/CRMWebs
 const CRMWebsiteBookingDetails = Loadable(lazy(() => import('../views/Bookings/CRMWebsiteBookings/CRMWebsiteBookingDetails')));
 const WebsiteLeads = Loadable(lazy(() => import('../views/Bookings/WebsiteLeads/WebsiteLeads')));
 const WebsiteCityManagement = Loadable(lazy(() => import('../views/Bookings/WebsiteCityManagement/WebsiteCityManagement')));
+const SupportCaseCategories = Loadable(lazy(() => import('../views/SupportCases/SupportCaseCategories')));
 
 /* ****Layouts**** */
 const FullLayout = Loadable(lazy(() => import('../layouts/full/FullLayout')));
@@ -142,6 +143,7 @@ const RejectServiceProvider = Loadable(
 );
 const AllProviders = Loadable(lazy(() => import('../views/Providers/AllProviders')));
 const DeletedServiceProvider = Loadable(lazy(() => import('../views/Providers/DeletedServiceProvider')));
+const PartnerDeletionRequests = Loadable(lazy(() => import('../views/Providers/PartnerDeletionRequests')));
 
 
 
@@ -274,6 +276,9 @@ const ViewVerifiedPartnersBookings = Loadable(
 const ProviderComplaints = Loadable(
   lazy(() => import('../views/OnDemandService/ProviderComplaints')),
 );
+const ViewProviderComplaints = Loadable(
+  lazy(() => import('../views/OnDemandService/ViewProviderComplaints')),
+);
 const SupportDashboard = Loadable(
   lazy(() => import('../views/OnDemandService/SupportDashboard')),
 );
@@ -345,6 +350,7 @@ const Withdrawals = Loadable(lazy(() => import('../views/Payments/Withdrawals'))
 const Subscriptions = Loadable(lazy(() => import('../views/Payments/Subscriptions')));
 const WalletLedger = Loadable(lazy(() => import('../views/Payments/WalletLedger')));
 const AdminWalletLedger = Loadable(lazy(() => import('../views/Payments/AdminWalletLedger')));
+const GstWalletLedger = Loadable(lazy(() => import('../views/Payments/GstWalletLedger')));
 
 //Website
 const HomePage = Loadable(lazy(() => import('../views/Website/HomePage')));
@@ -473,7 +479,13 @@ const CareersJobs = Loadable(lazy(() => import('../views/Careers/CareersJobs')))
 const CreateJob = Loadable(lazy(() => import('../views/Careers/CreateJob')));
 const CareersApplications = Loadable(lazy(() => import('../views/Careers/CareersApplications')));
 
-// D-Hub Management
+// D-Hub Centers
+const Brands = Loadable(lazy(() => import('../views/DHubCenters/Brands')));
+const AuthorizedServices = Loadable(lazy(() => import('../views/DHubCenters/AuthorizedServices')));
+const AuthorisedBookings = Loadable(lazy(() => import('../views/DHubCenters/AuthorisedBookings')));
+const AuthorisedBookingDetails = Loadable(lazy(() => import('../views/DHubCenters/AuthorisedBookingDetails')));
+
+/* ****Layouts**** */
 const DHubApplications = Loadable(lazy(() => import('../views/Settings/DHubManagement/Applications')));
 const DHubPrivacyTerms = Loadable(lazy(() => import('../views/Settings/DHubManagement/PrivacyTerms')));
 const DHubFaqs = Loadable(lazy(() => import('../views/Settings/DHubManagement/Faqs')));
@@ -559,6 +571,12 @@ const Router = [
       { path: '/services/service', element: <Service /> },
       { path: '/services/servicetype', element: <ServiceType /> },
 
+      // D-Hub Centers
+      { path: '/dhub-centers/brands', element: <Brands /> },
+      { path: '/dhub-centers/authorized-services', element: <AuthorizedServices /> },
+      { path: '/dhub-centers/autherised-bookings', element: <AuthorisedBookings /> },
+      { path: '/dhub-centers/autherised-bookings/view/:id', element: <AuthorisedBookingDetails /> },
+
       //Knowledge Base
       { path: '/knowledge-base', element: <KnowledgeBase /> },
       { path: '/knowledge-base/create', element: <CreateKnowledgeBase /> },
@@ -586,6 +604,7 @@ const Router = [
       { path: '/reject-service-provider', element: <RejectServiceProvider /> },
       { path: '/all-providers', element: <AllProviders /> },
       { path: '/deleted-service-provider', element: <DeletedServiceProvider /> },
+      { path: '/partner-deletion-requests', element: <PartnerDeletionRequests /> },
 
       //Careers
       { path: '/careers/roles', element: <CareersRoles /> },
@@ -748,8 +767,10 @@ const Router = [
       { path: '/ondemandservice/ondemandworkers', element: <OnDemandWorkers /> },
       { path: '/ondemandservice/editondemandworkers', element: <EditOnDemandWorkers /> },
       { path: '/ondemandservice/provider-complaints', element: <ProviderComplaints /> },
+      { path: '/view-provider-complaints', element: <ViewProviderComplaints /> },
       { path: '/support-management/dashboard', element: <SupportDashboard /> },
       { path: '/support-management/website-leads', element: <WebsiteLeads /> },
+      { path: '/support-management/case-categories', element: <SupportCaseCategories /> },
       { path: '/referrals/dashboard', element: <ReferralDashboard /> },
       { path: '/referrals/tracking', element: <ReferralTracking /> },
       { path: '/referrals/settings', element: <ReferralSettings /> },
@@ -800,6 +821,7 @@ const Router = [
       { path: '/payments/booking-payments', element: <BookingPayments /> },
       { path: '/payments/wallet-ledger', element: <WalletLedger /> },
       { path: '/payments/admin-wallet', element: <AdminWalletLedger /> },
+      { path: '/payments/gst-wallet', element: <GstWalletLedger /> },
       { path: '/payments/withdrawals', element: <Withdrawals /> },
       { path: '/payments/subscriptions', element: <Subscriptions /> },
       { path: '/payments/providers-payments', element: <BookingPayments /> },

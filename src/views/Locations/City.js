@@ -13,6 +13,7 @@ import { DataGrid } from '@mui/x-data-grid';
 
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import FaqFields from 'src/components/shared/FaqFields';
 
 
 import { URLS } from '../../Url';
@@ -43,8 +44,10 @@ function City() {
 
   const [showAdd, setShowAdd] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [form, setForm] = useState({ name: '', state_id: '', country_id: '' ,  image: null,});
-  const [formEdit, setFormEdit] = useState({ name: '', state_id: '', country_id: '', image: null, _id: '' });
+  const [form, setForm] = useState({ name: '', state_id: '', country_id: '', slug: '', title: '', description: '', image: null, metaTitle: '', metaDescription: '', metaKeywords: '' });
+  const [formEdit, setFormEdit] = useState({ name: '', state_id: '', country_id: '', slug: '', title: '', description: '', image: null, _id: '', metaTitle: '', metaDescription: '', metaKeywords: '' });
+  const [faqs, setFaqs] = useState([]);
+  const [editFaqs, setEditFaqs] = useState([]);
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -68,8 +71,12 @@ const previewStyle = {
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
+  const toSlug = (str) => str.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
   const handleInputChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const updated = { ...form, [e.target.name]: e.target.value };
+    if (e.target.name === 'name') updated.slug = toSlug(e.target.value);
+    setForm(updated);
   };
 
   const handleEditInputChange = (e) => {
@@ -121,10 +128,11 @@ const handleRemoveEditImage = () => {
 
   const handleEditPopUp = (rowData) => {
     setFormEdit(rowData);
+    setEditFaqs(Array.isArray(rowData?.faqs) ? rowData.faqs : []);
     setSelectedCountry(rowData.country_id);
     getStates(rowData.country_id);
 
-      setEditImagePreview(rowData.image_url || null);
+      setEditImagePreview(rowData.image ? URLS.FileBase + rowData.image : null);
     setShowEdit(true);
     setShowAdd(false);
     scrollToTop();
@@ -150,8 +158,15 @@ const handleRemoveEditImage = () => {
 
   const formData = new FormData();
   formData.append('name', form.name);
+  formData.append('slug', form.slug);
+  formData.append('title', form.title);
+  formData.append('description', form.description);
   formData.append('country_id', form.country_id);
   formData.append('state_id', form.state_id);
+  formData.append('metaTitle', form.metaTitle);
+  formData.append('metaDescription', form.metaDescription);
+  formData.append('metaKeywords', form.metaKeywords);
+  formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
 
   if (form.image) {
     formData.append('image', form.image);
@@ -196,9 +211,16 @@ const handleRemoveEditImage = () => {
 
   const formData = new FormData();
   formData.append('name', formEdit.name);
+  formData.append('slug', formEdit.slug);
+  formData.append('title', formEdit.title || '');
+  formData.append('description', formEdit.description || '');
   formData.append('country_id', formEdit.country_id);
   formData.append('state_id', formEdit.state_id);
   formData.append('status', formEdit.status);
+  formData.append('metaTitle', formEdit.metaTitle || '');
+  formData.append('metaDescription', formEdit.metaDescription || '');
+  formData.append('metaKeywords', formEdit.metaKeywords || '');
+  formData.append('faqs', JSON.stringify(editFaqs.filter((faq) => faq.question || faq.answer)));
 
   if (formEdit.image) {
     formData.append('image', formEdit.image);
@@ -264,8 +286,10 @@ const handleRemoveEditImage = () => {
   };
 
   const resetForm = () => {
-    setForm({ name: '', state_id: '', country_id: '' ,image: null});
-    setFormEdit({ name: '', state_id: '', country_id: '',  image: null, _id: '' });
+    setForm({ name: '', state_id: '', country_id: '', image: null, slug: '', title: '', description: '', metaTitle: '', metaDescription: '', metaKeywords: '' });
+    setFormEdit({ name: '', state_id: '', country_id: '', image: null, _id: '', slug: '', title: '', description: '', metaTitle: '', metaDescription: '', metaKeywords: '' });
+    setFaqs([]);
+    setEditFaqs([]);
 
       setImagePreview(null);
   setEditImagePreview(null);
@@ -301,6 +325,22 @@ const handleRemoveEditImage = () => {
         const sortedRows = params.api.getSortedRowIds();
         return sortedRows.indexOf(params.id) + 1;
       },
+    },
+    {
+      field: 'image',
+      headerName: 'Image',
+      width: 80,
+      sortable: false,
+      renderCell: (params) => (
+        <Box sx={{ display: 'flex', alignItems: 'center', height: '100%' }}>
+          <img
+            src={params.value && params.value !== '/uploads/thumbn_ph_image/default_image.jpg' ? URLS.FileBase + params.value : '/uploads/thumbn_ph_image/default_image.jpg'}
+            alt="city"
+            style={{ width: 40, height: 40, borderRadius: 6, objectFit: 'cover' }}
+            onError={(e) => { e.target.src = '/uploads/thumbn_ph_image/default_image.jpg'; }}
+          />
+        </Box>
+      ),
     },
     { field: 'name', headerName: 'City Name', flex: 1 },
     { field: 'state_name', headerName: 'State Name', flex: 1 },
@@ -428,6 +468,41 @@ const handleRemoveEditImage = () => {
                   placeholder="City Name"
                 />
               </Grid>
+              <Grid item xs={12} md={3}>
+                <CustomFormLabel htmlFor="slug">Slug</CustomFormLabel>
+                <CustomTextField
+                  id="slug"
+                  name="slug"
+                  value={form.slug}
+                  onChange={handleInputChange}
+                  fullWidth
+                  placeholder="auto-generated from city name"
+                />
+              </Grid>
+              <Grid item xs={12} md={3}>
+                <CustomFormLabel htmlFor="title">Title</CustomFormLabel>
+                <CustomTextField
+                  id="title"
+                  name="title"
+                  value={form.title}
+                  onChange={handleInputChange}
+                  fullWidth
+                  placeholder="Enter Title"
+                />
+              </Grid>
+              <Grid item xs={12} md={3}>
+                <CustomFormLabel htmlFor="description">Description</CustomFormLabel>
+                <CustomTextField
+                  id="description"
+                  name="description"
+                  value={form.description}
+                  onChange={handleInputChange}
+                  fullWidth
+                  multiline
+                  rows={2}
+                  placeholder="Enter Description"
+                />
+              </Grid>
 
 <Grid item xs={12} md={3}>
   <CustomFormLabel>City Image</CustomFormLabel>
@@ -512,8 +587,42 @@ const handleRemoveEditImage = () => {
   )}
 </Grid>
 
-
-
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="metaTitle">Meta Title</CustomFormLabel>
+                <CustomTextField
+                  id="metaTitle"
+                  name="metaTitle"
+                  value={form.metaTitle}
+                  onChange={handleInputChange}
+                  fullWidth
+                  placeholder="Enter Meta Title"
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="metaDescription">Meta Description</CustomFormLabel>
+                <CustomTextField
+                  id="metaDescription"
+                  name="metaDescription"
+                  value={form.metaDescription}
+                  onChange={handleInputChange}
+                  fullWidth
+                  multiline
+                  rows={2}
+                  placeholder="Enter Meta Description"
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="metaKeywords">Meta Keywords</CustomFormLabel>
+                <CustomTextField
+                  id="metaKeywords"
+                  name="metaKeywords"
+                  value={form.metaKeywords}
+                  onChange={handleInputChange}
+                  fullWidth
+                  placeholder="keyword1, keyword2, keyword3"
+                />
+              </Grid>
+              <FaqFields faqs={faqs} setFaqs={setFaqs} />
 
             </Grid>
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', py: 2, gap: 1 }}>
@@ -583,6 +692,41 @@ const handleRemoveEditImage = () => {
                   placeholder="City Name"
                 />
               </Grid>
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="slug">Slug</CustomFormLabel>
+                <CustomTextField
+                  id="slug"
+                  name="slug"
+                  value={formEdit.slug || ''}
+                  onChange={handleEditInputChange}
+                  fullWidth
+                  placeholder="city-slug"
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="title">Title</CustomFormLabel>
+                <CustomTextField
+                  id="title"
+                  name="title"
+                  value={formEdit.title || ''}
+                  onChange={handleEditInputChange}
+                  fullWidth
+                  placeholder="Enter Title"
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="description">Description</CustomFormLabel>
+                <CustomTextField
+                  id="description"
+                  name="description"
+                  value={formEdit.description || ''}
+                  onChange={handleEditInputChange}
+                  fullWidth
+                  multiline
+                  rows={2}
+                  placeholder="Enter Description"
+                />
+              </Grid>
 
               <Grid item xs={12} md={4}>
                 <CustomFormLabel htmlFor="status">Status</CustomFormLabel>
@@ -604,7 +748,7 @@ const handleRemoveEditImage = () => {
 <Grid item xs={12} md={4}>
   <CustomFormLabel>City Image</CustomFormLabel>
 
-  {!editImagePreview && !formEdit.image_url ? (
+  {!editImagePreview ? (
     <Button
       variant="outlined"
       component="label"
@@ -630,7 +774,7 @@ const handleRemoveEditImage = () => {
       }}
     >
       <img
-        src={editImagePreview || formEdit.image_url}
+        src={editImagePreview}
         alt="City"
         style={previewStyle}
       />
@@ -668,6 +812,44 @@ const handleRemoveEditImage = () => {
 </Grid>
 
 
+
+
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="metaTitle">Meta Title</CustomFormLabel>
+                <CustomTextField
+                  id="metaTitle"
+                  name="metaTitle"
+                  value={formEdit.metaTitle || ''}
+                  onChange={handleEditInputChange}
+                  fullWidth
+                  placeholder="Enter Meta Title"
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="metaDescription">Meta Description</CustomFormLabel>
+                <CustomTextField
+                  id="metaDescription"
+                  name="metaDescription"
+                  value={formEdit.metaDescription || ''}
+                  onChange={handleEditInputChange}
+                  fullWidth
+                  multiline
+                  rows={2}
+                  placeholder="Enter Meta Description"
+                />
+              </Grid>
+              <Grid item xs={12} md={4}>
+                <CustomFormLabel htmlFor="metaKeywords">Meta Keywords</CustomFormLabel>
+                <CustomTextField
+                  id="metaKeywords"
+                  name="metaKeywords"
+                  value={formEdit.metaKeywords || ''}
+                  onChange={handleEditInputChange}
+                  fullWidth
+                  placeholder="keyword1, keyword2, keyword3"
+                />
+              </Grid>
+              <FaqFields faqs={editFaqs} setFaqs={setEditFaqs} />
 
             </Grid>
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', py: 2, gap: 1 }}>

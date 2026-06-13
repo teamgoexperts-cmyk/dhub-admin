@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Typography, Grid, Paper, CardContent, Divider, CircularProgress, Button } from '@mui/material';
+import { Box, Typography, Grid, Paper, CircularProgress, Button } from '@mui/material';
 import PageContainer from 'src/components/container/PageContainer';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import { URLS } from '../../Url';
@@ -17,9 +17,19 @@ import { useNavigate } from 'react-router-dom';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Support Dashboard' }];
 
-const MetricCard = ({ title, count, icon, color, bg }) => (
+const MetricCard = ({ title, count, icon, color, bg, onClick }) => (
     <Paper
         elevation={0}
+        role={onClick ? 'button' : undefined}
+        tabIndex={onClick ? 0 : undefined}
+        onClick={onClick}
+        onKeyDown={(event) => {
+            if (!onClick) return;
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onClick();
+            }
+        }}
         sx={{
             p: 3,
             borderRadius: 2,
@@ -28,6 +38,20 @@ const MetricCard = ({ title, count, icon, color, bg }) => (
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            cursor: onClick ? 'pointer' : 'default',
+            transition: 'transform 160ms ease, box-shadow 160ms ease',
+            '&:hover': onClick
+                ? {
+                    transform: 'translateY(-2px)',
+                    boxShadow: '0 12px 24px rgba(0,0,0,0.16)',
+                }
+                : undefined,
+            '&:focus-visible': onClick
+                ? {
+                    outline: '2px solid currentColor',
+                    outlineOffset: 3,
+                }
+                : undefined,
         }}
     >
         <Box>
@@ -60,6 +84,12 @@ const SupportDashboard = () => {
         monthResolved: 0,
     });
     const navigate = useNavigate();
+    const ticketListPath = '/ondemandservice/provider-complaints';
+
+    const openTicketList = (params = {}) => {
+        const query = new URLSearchParams(params);
+        navigate(query.toString() ? `${ticketListPath}?${query.toString()}` : ticketListPath);
+    };
 
     const getToken = () => {
         try {
@@ -111,7 +141,7 @@ const SupportDashboard = () => {
                     variant="contained"
                     color="primary"
                     endIcon={<IconArrowRight />}
-                    onClick={() => navigate('/ondemandservice/provider-complaints')}
+                    onClick={() => openTicketList()}
                 >
                     Manage Tickets
                 </Button>
@@ -126,6 +156,7 @@ const SupportDashboard = () => {
                         icon={<IconTicket size={24} />}
                         bg="#e3f2fd"
                         color="#1565c0"
+                        onClick={() => openTicketList()}
                     />
                 </Grid>
                 <Grid item xs={12} sm={6} lg={3}>
@@ -135,6 +166,7 @@ const SupportDashboard = () => {
                         icon={<IconClock size={24} />}
                         bg="#fff3e0"
                         color="#e65100"
+                        onClick={() => openTicketList({ status: 'open' })}
                     />
                 </Grid>
                 <Grid item xs={12} sm={6} lg={3}>
@@ -144,6 +176,7 @@ const SupportDashboard = () => {
                         icon={<IconCheck size={24} />}
                         bg="#e8f5e9"
                         color="#2e7d32"
+                        onClick={() => openTicketList({ statusGroup: 'resolved' })}
                     />
                 </Grid>
                 <Grid item xs={12} sm={6} lg={3}>
@@ -153,6 +186,7 @@ const SupportDashboard = () => {
                         icon={<IconFlame size={24} />}
                         bg="#ffebee"
                         color="#c62828"
+                        onClick={() => openTicketList({ priorityGroup: 'highUrgent' })}
                     />
                 </Grid>
 
@@ -167,11 +201,17 @@ const SupportDashboard = () => {
                                 <Box textAlign="center">
                                     <Typography variant="h6" color="textSecondary" mb={2}>Today</Typography>
                                     <Box display="flex" justifyContent="space-around">
-                                        <Box>
+                                        <Box
+                                            onClick={() => openTicketList({ status: 'open', dateRange: 'today' })}
+                                            sx={{ cursor: 'pointer' }}
+                                        >
                                             <Typography variant="h3" color="warning.main">{metrics.todayPending}</Typography>
                                             <Typography variant="body2" color="textSecondary">Pending</Typography>
                                         </Box>
-                                        <Box>
+                                        <Box
+                                            onClick={() => openTicketList({ statusGroup: 'resolved', dateRange: 'today' })}
+                                            sx={{ cursor: 'pointer' }}
+                                        >
                                             <Typography variant="h3" color="success.main">{metrics.todayResolved}</Typography>
                                             <Typography variant="body2" color="textSecondary">Resolved</Typography>
                                         </Box>
@@ -183,11 +223,17 @@ const SupportDashboard = () => {
                                 <Box textAlign="center">
                                     <Typography variant="h6" color="textSecondary" mb={2}>This Week</Typography>
                                     <Box display="flex" justifyContent="space-around">
-                                        <Box>
+                                        <Box
+                                            onClick={() => openTicketList({ status: 'open', dateRange: 'week' })}
+                                            sx={{ cursor: 'pointer' }}
+                                        >
                                             <Typography variant="h3" color="warning.main">{metrics.weekPending}</Typography>
                                             <Typography variant="body2" color="textSecondary">Pending</Typography>
                                         </Box>
-                                        <Box>
+                                        <Box
+                                            onClick={() => openTicketList({ statusGroup: 'resolved', dateRange: 'week' })}
+                                            sx={{ cursor: 'pointer' }}
+                                        >
                                             <Typography variant="h3" color="success.main">{metrics.weekResolved}</Typography>
                                             <Typography variant="body2" color="textSecondary">Resolved</Typography>
                                         </Box>
@@ -199,11 +245,17 @@ const SupportDashboard = () => {
                                 <Box textAlign="center">
                                     <Typography variant="h6" color="textSecondary" mb={2}>This Month</Typography>
                                     <Box display="flex" justifyContent="space-around">
-                                        <Box>
+                                        <Box
+                                            onClick={() => openTicketList({ status: 'open', dateRange: 'month' })}
+                                            sx={{ cursor: 'pointer' }}
+                                        >
                                             <Typography variant="h3" color="warning.main">{metrics.monthPending}</Typography>
                                             <Typography variant="body2" color="textSecondary">Pending</Typography>
                                         </Box>
-                                        <Box>
+                                        <Box
+                                            onClick={() => openTicketList({ statusGroup: 'resolved', dateRange: 'month' })}
+                                            sx={{ cursor: 'pointer' }}
+                                        >
                                             <Typography variant="h3" color="success.main">{metrics.monthResolved}</Typography>
                                             <Typography variant="body2" color="textSecondary">Resolved</Typography>
                                         </Box>

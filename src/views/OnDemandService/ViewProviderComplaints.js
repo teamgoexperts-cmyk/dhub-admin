@@ -203,12 +203,16 @@ const ViewProviderComplaints = () => {
                 {(ticket.messages || []).map((item) => (
                   <Box
                     key={item._id}
-                    sx={{
+                    sx={(theme) => ({
                       p: 2,
                       borderRadius: 2,
-                      bgcolor: item.isInternalNote ? '#FFF8E1' : item.senderRole === 'admin' ? '#E3F2FD' : '#F8FAFC',
-                      border: '1px solid #E5E7EB',
-                    }}
+                      bgcolor: item.isInternalNote 
+                        ? (theme.palette.mode === 'dark' ? 'rgba(255, 193, 7, 0.15)' : '#FFF8E1') 
+                        : item.senderRole === 'admin' 
+                          ? (theme.palette.mode === 'dark' ? 'rgba(33, 150, 243, 0.15)' : '#E3F2FD') 
+                          : (theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#F8FAFC'),
+                      border: `1px solid ${theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.12)' : '#E5E7EB'}`,
+                    })}
                   >
                     <Typography variant="subtitle2" fontWeight="700">
                       {item.senderName || item.senderRole}

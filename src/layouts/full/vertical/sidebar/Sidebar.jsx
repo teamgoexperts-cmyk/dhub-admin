@@ -1,4 +1,4 @@
-﻿import { useMediaQuery, Box, Drawer, useTheme, Divider, Typography, Stack, TextField, InputAdornment } from '@mui/material';
+import { useMediaQuery, Box, Drawer, useTheme, Divider, Typography, Stack, TextField, InputAdornment } from '@mui/material';
 import SidebarItems from './SidebarItems';
 import config from 'src/context/config';
 import { CustomizerContext } from 'src/context/CustomizerContext';

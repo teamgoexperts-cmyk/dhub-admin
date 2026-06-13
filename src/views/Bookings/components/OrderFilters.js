@@ -1,12 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-    Box,
-    TextField,
-    Grid,
-    Button,
-    MenuItem,
-    InputAdornment,
-} from '@mui/material';
+import { Box, TextField, Grid, Button, MenuItem, InputAdornment, Badge } from '@mui/material';
 import { IconSearch, IconX } from '@tabler/icons-react';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -14,21 +7,35 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import axios from 'axios';
 import { URLS } from '../../../Url';
 
-const OrderFilters = ({ onFilterChange, statuses, orderType, slaCount, providerType }) => {
+const defaultFilters = {
+    searchTerm: '',
+    status: 'all',
+    startDate: null,
+    endDate: null,
+    serviceId: '',
+    sourceOfLead: '',
+    slaOnly: false,
+};
+
+const OrderFilters = ({ onFilterChange, onAttentionClick, statuses, orderType, slaCount, providerType, filters: externalFilters }) => {
     const [filters, setFilters] = useState({
-        searchTerm: '',
-        status: 'all',
-        startDate: null,
-        endDate: null,
-        serviceId: '',
-        sourceOfLead: '',
-        slaOnly: false,
+        ...defaultFilters,
+        ...(externalFilters || {}),
     });
     const [services, setServices] = useState([]);
 
     useEffect(() => {
         fetchServices();
     }, [orderType]);
+
+    useEffect(() => {
+        if (externalFilters) {
+            setFilters({
+                ...defaultFilters,
+                ...externalFilters,
+            });
+        }
+    }, [externalFilters]);
 
     const fetchServices = async () => {
         try {
@@ -73,15 +80,7 @@ const OrderFilters = ({ onFilterChange, statuses, orderType, slaCount, providerT
     };
 
     const handleClear = () => {
-        const clearedFilters = {
-            searchTerm: '',
-            status: 'all',
-            startDate: null,
-            endDate: null,
-            serviceId: '',
-            sourceOfLead: '',
-            slaOnly: false,
-        };
+        const clearedFilters = defaultFilters;
         setFilters(clearedFilters);
         onFilterChange(clearedFilters);
     };
@@ -277,7 +276,7 @@ const OrderFilters = ({ onFilterChange, statuses, orderType, slaCount, providerT
                         variant={filters.slaOnly ? "contained" : "outlined"}
                         color="error"
                         size="small"
-                        onClick={() => handleChange('slaOnly', !filters.slaOnly)}
+                        onClick={onAttentionClick ? onAttentionClick : () => handleChange('slaOnly', !filters.slaOnly)}
                         sx={{
                             height: 40,
                             borderRadius: '8px',
@@ -297,7 +296,9 @@ const OrderFilters = ({ onFilterChange, statuses, orderType, slaCount, providerT
                             color: filters.slaOnly ? '#fff' : '#f44336',
                         }}
                     >
-                        ATTENTION REQUIRED ({slaCount || 0})
+                        <Badge badgeContent={slaCount} color="error" overlap="rectangular" anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
+                            ATTENTION REQUIRED
+                        </Badge>
                     </Button>
                 </Grid>
 

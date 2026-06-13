@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
-import { IconPlus, IconEdit, IconTrash, IconEye, IconX } from '@tabler/icons-react';
+import { IconPlus, IconEdit, IconTrash, IconEye, IconX, IconDownload } from '@tabler/icons-react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
@@ -16,16 +16,35 @@ import {
 } from '@mui/material';
 import axios from 'axios';
 import { URLS } from '../../Url';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import ImageHoverPreview from 'src/components/shared/ImageHoverPreview';
+import FaqFields from 'src/components/shared/FaqFields';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Admin Service Rates' }];
 
 const getImageUrl = (imagePath) => {
   if (!imagePath) return null;
-  const cleanPath = imagePath.startsWith('/') ? imagePath.slice(1) : imagePath;
-  return `${URLS.FileBase}${cleanPath}`;
+  // Normalize Windows backslash paths (e.g. uploads\service_requests\file.webp)
+  const cleanPath = imagePath.replace(/\\/g, '/').replace(/^\/+/, '');
+  const base = URLS.FileBase.endsWith('/') ? URLS.FileBase : `${URLS.FileBase}/`;
+  return `${base}${cleanPath}`;
 };
 
 const formatPrice = (value) => `Rs. ${value ?? 0}`;
+
+const parseFaqs = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+};
 
 const API = {
   CREATE: `${URLS.Base}v1/dhubApi/admin/admin-service-rates/create`,
@@ -33,6 +52,8 @@ const API = {
   GET_ONE: `${URLS.Base}v1/dhubApi/admin/admin-service-rates`,
   UPDATE: `${URLS.Base}v1/dhubApi/admin/admin-service-rates/update`,
   DELETE: `${URLS.Base}v1/dhubApi/admin/admin-service-rates/delete`,
+  BULK_DELETE: `${URLS.Base}v1/dhubApi/admin/admin-service-rates/bulk-delete`,
+  EXPORT: `${URLS.Base}v1/dhubApi/admin/admin-service-rates/export`,
   GET_CITIES: URLS.GetCity,
   GET_CATEGORIES: `${URLS.Base}v1/dhubApi/admin/ondemandcategory/getallactiveondemandcategories`,
   GET_SUBCATEGORIES: `${URLS.Base}v1/dhubApi/admin/ondemandsubcategory/getsubcategory`,
@@ -74,7 +95,11 @@ const ViewDialog = ({ open, onClose, data }) => {
             </Box>
             <Box mb={2}>
               <Typography variant="caption" color="text.secondary" fontWeight={600}>City</Typography>
-              <Typography variant="body1">{data.cityName}</Typography>
+              <Typography variant="body1">
+                {Array.isArray(data.cityNames) && data.cityNames.length > 0 
+                  ? data.cityNames.join(', ') 
+                  : (data.cityName || '-')}
+              </Typography>
             </Box>
           </Grid>
           <Grid item xs={12} md={6}>
@@ -86,7 +111,11 @@ const ViewDialog = ({ open, onClose, data }) => {
           <Grid item xs={12} md={6}>
             <Paper elevation={0} sx={{ p: 2, bgcolor: 'grey.50', borderRadius: 2 }}>
               <Typography variant="caption" color="text.secondary" fontWeight={600}>Subcategory</Typography>
-              <Typography variant="body1" fontWeight={500}>{data.subcategoryName || '-'}</Typography>
+              <Typography variant="body1" fontWeight={500}>
+                {Array.isArray(data.subcategoryNames) && data.subcategoryNames.length > 0 
+                  ? data.subcategoryNames.join(', ') 
+                  : (data.subcategoryName || '-')}
+              </Typography>
             </Paper>
           </Grid>
           <Grid item xs={12} md={4}>
@@ -179,6 +208,7 @@ const ServiceRateForm = ({ onClose, onSubmit, loading, initialData, isEdit }) =>
     image: initialData?.image ? (Array.isArray(initialData.image) ? initialData.image.map(getImageUrl) : [getImageUrl(initialData.image)]) : [],
     banner_images: initialData?.banner_images?.map(getImageUrl) || [],
   });
+  const [faqs, setFaqs] = useState(parseFaqs(initialData?.faqs));
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
@@ -277,6 +307,7 @@ const ServiceRateForm = ({ onClose, onSubmit, loading, initialData, isEdit }) =>
     form.subcategoryIds.forEach(id => formData.append('subcategoryIds[]', id));
     form.subcategoryNames.forEach(n => formData.append('subcategoryNames[]', n));
     formData.set('price', form.offerPrice);
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
     images.image.forEach(img => formData.append('image', img));
     images.banner_images.forEach(img => formData.append('banner_images', img));
     onSubmit(formData, initialData?._id);
@@ -381,6 +412,8 @@ const ServiceRateForm = ({ onClose, onSubmit, loading, initialData, isEdit }) =>
               <CustomTextField name="description" value={form.description} onChange={handleChange} fullWidth size="small" multiline rows={3} placeholder="Service description" />
             </Grid>
 
+            <FaqFields faqs={faqs} setFaqs={setFaqs} />
+
             {/* Service Image */}
             <Grid item xs={12} sm={6}>
               <CustomFormLabel>Service Image</CustomFormLabel>
@@ -435,6 +468,7 @@ const AdminServiceRates = () => {
   const [editData, setEditData] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [viewData, setViewData] = useState(null);
+  const [selectionModel, setSelectionModel] = useState([]);
 
   const getData = useCallback(async () => {
     if (!token) return;
@@ -501,12 +535,49 @@ const AdminServiceRates = () => {
     }
   };
 
+  const handleBulkDelete = async () => {
+    if (selectionModel.length === 0) {
+      toast.warning('Please select at least one service rate.');
+      return;
+    }
+    if (!window.confirm(`Are you sure you want to delete ${selectionModel.length} service rate(s)?`)) return;
+
+    setLoading(true);
+    try {
+      await axios.post(API.BULK_DELETE, { ids: selectionModel }, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success('Selected service rates deleted successfully');
+      setSelectionModel([]);
+      getData();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Bulk delete failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    setLoading(true);
+    try {
+      const res = await axios.get(API.EXPORT, {
+        params: { searchQuery: search },
+        responseType: 'blob',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      downloadExcelBlob(res.data, `admin-service-rates-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Export failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const filteredData = useMemo(() =>
     data.filter(item =>
       item.name?.toLowerCase().includes(search.toLowerCase()) ||
       item.cityName?.toLowerCase().includes(search.toLowerCase()) ||
       item.categoryName?.toLowerCase().includes(search.toLowerCase()) ||
-      item.subcategoryName?.toLowerCase().includes(search.toLowerCase())
+      item.subcategoryName?.toLowerCase().includes(search.toLowerCase()) ||
+      (Array.isArray(item.subcategoryNames) && item.subcategoryNames.some(sn => sn.toLowerCase().includes(search.toLowerCase())))
     ), [data, search]);
 
   const rows = useMemo(() => filteredData.map(item => ({ id: item._id, ...item })), [filteredData]);
@@ -524,20 +595,36 @@ const AdminServiceRates = () => {
       field: 'name', headerName: 'Service Info', flex: 1.5, minWidth: 200,
       renderCell: (params) => (
         <Box display="flex" alignItems="center" gap={1.5}>
-          <Avatar src={getImageUrl(Array.isArray(params.row.image) ? params.row.image[0] : params.row.image)} sx={{ width: 40, height: 40, borderRadius: 1 }} variant="rounded">
-            {params.row.name?.charAt(0)?.toUpperCase()}
-          </Avatar>
+          <ImageHoverPreview
+            imagePath={Array.isArray(params.row.image) ? params.row.image[0] : params.row.image}
+            alt={params.row.name}
+            row={params.row}
+            fallback={params.row.name?.charAt(0)?.toUpperCase()}
+            avatarSx={{ width: 40, height: 40, borderRadius: 1 }}
+            variant="rounded"
+          />
           <Box>
             <Typography variant="body2" fontWeight={600} noWrap>{params.row.name}</Typography>
-            <Typography variant="caption" color="text.secondary" noWrap>{params.row.cityName}</Typography>
+            <Typography variant="caption" color="text.secondary" noWrap>
+              {Array.isArray(params.row.cityNames) && params.row.cityNames.length > 0 
+                ? params.row.cityNames.join(', ') 
+                : (params.row.cityName || '-')}
+            </Typography>
           </Box>
         </Box>
       )
     },
     { field: 'categoryName', headerName: 'Category', flex: 1, minWidth: 130 },
-    { field: 'subcategoryName', headerName: 'Subcategory', flex: 1, minWidth: 130 },
     {
-      field: 'offerPrice', headerName: 'Price', width: 110,
+      field: 'defaultPrice', headerName: 'Purchase Price', width: 140,
+      renderCell: (params) => (
+        <Typography variant="subtitle2" fontWeight={700}>
+          {formatPrice(params.row.defaultPrice)}
+        </Typography>
+      )
+    },
+    {
+      field: 'offerPrice', headerName: 'Customer Price', width: 140,
       renderCell: (params) => (
         <Typography variant="subtitle2" fontWeight={700} color="primary.main">
           {formatPrice(params.row.offerPrice || params.row.price)}
@@ -598,6 +685,16 @@ const AdminServiceRates = () => {
               onChange={e => setSearch(e.target.value)}
               sx={{ minWidth: { xs: 200, md: 280 }, bgcolor: 'background.paper' }}
             />
+            <Button variant="contained"
+              onClick={handleExport}
+              disabled={loading} startIcon={<IconDownload size={18} />} sx={excelButtonSx}>
+              Export
+            </Button>
+            <Button variant="outlined" color="error"
+              onClick={handleBulkDelete}
+              disabled={loading || selectionModel.length === 0} startIcon={<IconTrash size={18} />}>
+              Delete ({selectionModel.length})
+            </Button>
             <Button variant="contained" color="secondary"
               onClick={() => { setShowForm(true); setIsEditMode(false); setEditData(null); }}
               disabled={loading} startIcon={<IconPlus size={20} />}>
@@ -612,6 +709,9 @@ const AdminServiceRates = () => {
               rows={rows} columns={columns} loading={loading}
               pageSizeOptions={[10, 25, 50]}
               initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
+              checkboxSelection
+              rowSelectionModel={selectionModel}
+              onRowSelectionModelChange={setSelectionModel}
               disableRowSelectionOnClick
               autoHeight={false}
               sx={{

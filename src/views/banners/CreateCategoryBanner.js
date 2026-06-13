@@ -1,4 +1,4 @@
-﻿// =========================
+// =========================
 // FULL UPDATED CODE (MULTIPLE REMOVED)
 // =========================
 
@@ -542,7 +542,7 @@ const fetchCategoriesByServiceId = useCallback(async (index, serviceId) => {
             }} 
           />
           
-          {/* ÃƒÂ°Ã…Â¸Ã¢â‚¬ÂÃ¢â‚¬Å¾ CHANGE ICON - Top-LEFT corner */}
+          {/* Ã°Å¸â€â€ž CHANGE ICON - Top-LEFT corner */}
           <IconButton
             size="small"
             component="label"
@@ -564,7 +564,7 @@ const fetchCategoriesByServiceId = useCallback(async (index, serviceId) => {
             <ArrowUpward  size={16} />
           </IconButton>
 
-          {/* ÃƒÂ¢Ã‚ÂÃ…â€™ REMOVE X ICON - Top-RIGHT corner */}
+          {/* Ã¢ÂÅ’ REMOVE X ICON - Top-RIGHT corner */}
           <IconButton
             size="small"
             onClick={() => handleRemoveBannerImage(index)}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Box,
+  Button,
   Card,
   CardContent,
   CircularProgress,
@@ -9,11 +10,13 @@ import {
   Typography,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
+import { IconDownload } from '@tabler/icons-react';
 import axios from 'axios';
 import { toast, ToastContainer } from 'react-toastify';
 import PageContainer from 'src/components/container/PageContainer';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import { URLS } from '../../Url';
+import { exportRowsToExcel } from 'src/utils/tableExport';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Referral Dashboard' }];
 
@@ -82,6 +85,23 @@ const ReferralDashboard = () => {
     index: index + 1,
     ...item,
   }));
+
+  const handleExportExcel = () => {
+    exportRowsToExcel({
+      rows,
+      fileName: `top-referrers-${new Date().toISOString().slice(0, 10)}.xls`,
+      columns: [
+        { label: 'Rank', value: 'index' },
+        { label: 'Referrer Name', value: 'referrerName' },
+        { label: 'Program', value: 'referrerRole' },
+        { label: 'Phone', value: 'referrerPhone' },
+        { label: 'Total Referrals', value: 'totalReferrals' },
+        { label: 'Successful', value: 'successfulReferrals' },
+        { label: 'Reward Paid', value: (row) => Number(row.totalRewardPaid || 0).toFixed(2) },
+      ],
+    });
+    toast.success('Excel download started');
+  };
 
   const columns = [
     { field: 'index', headerName: 'Rank', width: 90 },
@@ -160,9 +180,20 @@ const ReferralDashboard = () => {
 
         <Grid item xs={12}>
           <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography variant="h5" fontWeight={600} mb={2}>
-              Top Referrers
-            </Typography>
+            <Box display="flex" justifyContent="space-between" alignItems="center" gap={1} flexWrap="wrap" mb={2}>
+              <Typography variant="h5" fontWeight={600}>
+                Top Referrers
+              </Typography>
+              <Button
+                variant="outlined"
+                color="primary"
+                startIcon={<IconDownload size={18} />}
+                onClick={handleExportExcel}
+                disabled={rows.length === 0}
+              >
+                Excel
+              </Button>
+            </Box>
             <DataGrid
               autoHeight
               rows={rows}

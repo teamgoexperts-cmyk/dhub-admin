@@ -6,6 +6,7 @@ import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import CustomCKEditor from '../../components/theme-elements/CustomCKEditor';
 import ParentCard from '../../components/shared/ParentCard';
+import FaqFields from 'src/components/shared/FaqFields';
 import { toast, ToastContainer } from 'react-toastify';
 import { CKEditor } from '@ckeditor/ckeditor5-react';
 import { useNavigate } from 'react-router-dom';
@@ -145,6 +146,7 @@ const AddOndemandService = () => {
 
   const [tags, setTags] = useState([]);
   const [inputValue, setInputValue] = useState('');
+  const [faqs, setFaqs] = useState([]);
 
   const [mainImage, setMainImage] = useState(null);
   const [mainImagePreview, setMainImagePreview] = useState(null);
@@ -354,6 +356,7 @@ const AddOndemandService = () => {
     if (tags.length > 0) formData.append('seoTags', tags.join(','));
     if (benefitsOfTheService.length > 0)
       formData.append('benefitsOfTheService', JSON.stringify(benefitsOfTheService));
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
 
     if (mainImage) formData.append('mainImage', mainImage);
     galleryFiles.forEach((file) => {
@@ -712,7 +715,22 @@ const AddOndemandService = () => {
             </Grid>
 
             <Grid item xs={12} sm={12}>
-              <CustomFormLabel htmlFor="seoTags">SEO Keywords</CustomFormLabel>
+              <Box display="flex" alignItems="center" justifyContent="space-between" gap={1}>
+                <CustomFormLabel htmlFor="seoTags">SEO Keywords</CustomFormLabel>
+                {tags.length > 0 && (
+                  <Button
+                    size="small"
+                    color="error"
+                    onClick={() => {
+                      setTags([]);
+                      setInputValue('');
+                    }}
+                    sx={{ mt: 2 }}
+                  >
+                    Clear all
+                  </Button>
+                )}
+              </Box>
               <Box
                 sx={{
                   display: 'flex',
@@ -820,6 +838,12 @@ const AddOndemandService = () => {
           onRemove={handleRemoveBenefit}
           loading={loading}
         />
+
+        <ParentCard title="FAQs" sx={{ mt: 3 }}>
+          <Grid container spacing={2}>
+            <FaqFields faqs={faqs} setFaqs={setFaqs} />
+          </Grid>
+        </ParentCard>
 
         <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>
           <Button

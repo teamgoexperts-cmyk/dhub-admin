@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  IconButton,
   MenuItem,
   Paper,
   Select,
@@ -16,12 +17,16 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import { DataGrid } from '@mui/x-data-grid';
+import { IconDownload } from '@tabler/icons-react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import { ToastContainer, toast } from 'react-toastify';
 import { URLS } from '../../Url';
 import { formatCurrency, formatDateTime, getAuthHeaders } from './financeUtils';
+import { exportRowsToExcel } from 'src/utils/tableExport';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Withdrawals' }];
 
@@ -29,6 +34,18 @@ const mapLegacyStatus = (status) => {
   const raw = String(status || '').toLowerCase();
   if (raw === 'withdrawn') return 'pending';
   return raw || 'pending';
+};
+
+const getWithdrawalStatus = (status) => String(status || '').toLowerCase();
+
+const isPendingWithdrawal = (status) => {
+  const value = getWithdrawalStatus(status);
+  return value === 'pending' || value === 'withdrawn';
+};
+
+const isApprovedWithdrawal = (status) => {
+  const value = getWithdrawalStatus(status);
+  return value === 'success' || value === 'completed' || value === 'approved';
 };
 
 const getAdminPartyLabel = (row) => {
@@ -76,6 +93,9 @@ const Withdrawals = () => {
   const [manualForm, setManualForm] = useState(defaultManualForm);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailRow, setDetailRow] = useState(null);
+  const [selectionModel, setSelectionModel] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
   const fetchWithdrawals = useCallback(async () => {
     setLoading(true);
@@ -193,7 +213,12 @@ const Withdrawals = () => {
         },
       );
       toast.success(response.data?.message || `Withdrawal ${action}d successfully`);
-      fetchWithdrawals();
+      const nextStatus = action === 'approve' ? 'success' : 'reversed';
+      setRows((prevRows) =>
+        prevRows.map((item) => (item._id === row._id ? { ...item, status: nextStatus } : item)),
+      );
+      setDetailRow((prevRow) => (prevRow?._id === row._id ? { ...prevRow, status: nextStatus } : prevRow));
+      fetchAdminHistory();
     } catch (error) {
       toast.error(error.response?.data?.message || `Failed to ${action} withdrawal`);
     } finally {
@@ -236,6 +261,66 @@ const Withdrawals = () => {
     } finally {
       setManualSubmitting(false);
     }
+  };
+
+  const handleBulkDelete = () => {
+    if (!selectionModel.length) return;
+    setConfirmDialogOpen(true);
+  };
+
+  const confirmBulkDelete = async () => {
+    setConfirmDialogOpen(false);
+    setBulkDeleting(true);
+    try {
+      const response = await axios.post(
+        URLS.BulkDeleteFinanceWithdrawals,
+        { recordIds: selectionModel },
+        { headers: getAuthHeaders() },
+      );
+      toast.success(response.data?.message || 'Deleted successfully');
+      setSelectionModel([]);
+      fetchWithdrawals();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to delete records');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const isRejectedWithdrawal = (status) => {
+    const value = getWithdrawalStatus(status);
+    return value === 'failed' || value === 'rejected' || value === 'reversed';
+  };
+
+  const filteredRows = useMemo(() => {
+    if (!status) return rows;
+    return rows.filter((row) => {
+      const s = String(row.status || '').toLowerCase();
+      if (status === 'pending') return s === 'pending' || s === 'withdrawn';
+      if (status === 'success') return s === 'success' || s === 'completed' || s === 'approved';
+      if (status === 'reversed') return s === 'reversed' || s === 'rejected' || s === 'failed';
+      return s === status;
+    });
+  }, [rows, status]);
+
+  const handleExportExcel = () => {
+    exportRowsToExcel({
+      rows: filteredRows,
+      fileName: `withdrawals-${new Date().toISOString().slice(0, 10)}.xls`,
+      columns: [
+        { label: 'S.No', value: (_row, index) => index + 1 },
+        { label: 'Requested', value: (row) => formatDateTime(row.createdAt) },
+        { label: 'Beneficiary', value: 'beneficiaryName' },
+        { label: 'Role', value: (row) => (row.sourceRole === 'provider' ? 'Provider' : 'Customer') },
+        { label: 'Contact', value: (row) => row.beneficiaryEmail || row.beneficiaryPhone || '' },
+        { label: 'Wallet Ref', value: 'walletId' },
+        { label: 'Amount', value: (row) => formatCurrency(row.amount) },
+        { label: 'Status', value: 'status' },
+        { label: 'Reference ID', value: 'referenceId' },
+        { label: 'Remark', value: 'remark' },
+      ],
+    });
+    toast.success('Excel download started');
   };
 
   const columns = useMemo(
@@ -294,7 +379,7 @@ const Withdrawals = () => {
       {
         field: 'amount',
         headerName: 'Amount',
-        minWidth: 140,
+        minWidth: 100,
         renderCell: (params) => (
           <Typography variant="body2" fontWeight={700}>
             {formatCurrency(params.value)}
@@ -312,7 +397,7 @@ const Withdrawals = () => {
               ? 'success'
               : statusValue === 'pending' || statusValue === 'withdrawn'
                 ? 'warning'
-                : statusValue === 'failed' || statusValue === 'rejected'
+                : statusValue === 'failed' || statusValue === 'rejected' || statusValue === 'reversed'
                   ? 'error'
                   : 'default';
 
@@ -322,22 +407,44 @@ const Withdrawals = () => {
       {
         field: 'actions',
         headerName: 'Actions',
-        minWidth: 120,
+        minWidth: 220,
         sortable: false,
         filterable: false,
         renderCell: (params) => {
           const row = params.row;
+          const isApproved = isApprovedWithdrawal(row.status);
+          const isRejected = isRejectedWithdrawal(row.status);
+
+          let btnText = 'Withdrawal Request';
+          let btnVariant = 'outlined';
+          let btnColor = 'inherit';
+          let btnSx = { color: 'white', borderColor: 'rgba(255,255,255,0.3)' };
+
+          if (isApproved) {
+            btnText = 'Completed';
+            btnVariant = 'contained';
+            btnColor = 'success';
+            btnSx = { bgcolor: 'success.main', color: 'white', '&:hover': { bgcolor: 'success.dark' } };
+          } else if (isRejected) {
+            btnText = 'Rejected';
+            btnVariant = 'contained';
+            btnColor = 'error';
+            btnSx = { bgcolor: 'error.main', color: 'white', '&:hover': { bgcolor: 'error.dark' } };
+          }
+
           return (
             <Stack direction="row" spacing={1}>
               <Button
                 size="small"
-                variant="outlined"
+                variant={btnVariant}
+                color={btnColor}
                 onClick={() => {
                   setDetailRow(row);
                   setDetailOpen(true);
                 }}
+                sx={btnSx}
               >
-                View
+                {btnText}
               </Button>
             </Stack>
           );
@@ -439,16 +546,29 @@ const Withdrawals = () => {
           <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" spacing={2}>
             <Box>
               <Typography variant="h5" fontWeight={700}>
-                Withdrawals
+                Withdrawals Request
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Combined view of customer wallet withdrawals and provider payout requests.
               </Typography>
             </Box>
             <Stack direction="row" spacing={1}>
+              <Button variant="contained" startIcon={<IconDownload size={18} />} onClick={handleExportExcel} disabled={loading || filteredRows.length === 0} sx={excelButtonSx}>
+                Excel
+              </Button>
               <Button variant="outlined" onClick={fetchWithdrawals}>
                 Refresh
               </Button>
+              {selectionModel.length > 0 && (
+                <Button
+                  variant="contained"
+                  color="error"
+                  onClick={handleBulkDelete}
+                  disabled={bulkDeleting}
+                >
+                  Delete ({selectionModel.length})
+                </Button>
+              )}
               <Button variant="contained" onClick={() => openManualDialog()}>
                 Manual Wallet Entry
               </Button>
@@ -552,8 +672,13 @@ const Withdrawals = () => {
         <Box sx={{ width: '100%', p: 2 }}>
           <DataGrid
             autoHeight
+            checkboxSelection
             disableRowSelectionOnClick
-            rows={rows}
+            rows={filteredRows}
+            onRowSelectionModelChange={(newSelectionModel) => {
+              setSelectionModel(newSelectionModel);
+            }}
+            rowSelectionModel={selectionModel}
             getRowId={(row) =>
               row.id ||
               row._id ||
@@ -571,7 +696,7 @@ const Withdrawals = () => {
         </Box>
       </Paper>
 
-      <Paper variant="outlined" sx={{ borderRadius: 2, mt: 2 }}>
+      {/* <Paper variant="outlined" sx={{ borderRadius: 2, mt: 2 }}>
         <Box p={3}>
           <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" spacing={2}>
             <Box>
@@ -618,91 +743,9 @@ const Withdrawals = () => {
             pageSizeOptions={[10, 20, 50]}
           />
         </Box>
-      </Paper>
+      </Paper> */}
 
-      {/* Detail Dialog */}
-      <Dialog
-        open={detailOpen}
-        onClose={() => setDetailOpen(false)}
-        fullWidth
-        maxWidth="sm"
-      >
-        <DialogTitle>Withdrawal Details</DialogTitle>
-        <DialogContent dividers>
-          {detailRow && (
-            <Stack spacing={1.2}>
-              <Typography variant="body2">
-                <strong>Requested:</strong> {formatDateTime(detailRow.createdAt)}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Beneficiary:</strong> {detailRow.beneficiaryName || 'Unknown'}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Email / Phone:</strong>{' '}
-                {detailRow.beneficiaryEmail || detailRow.beneficiaryPhone || 'N/A'}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Queue:</strong>{' '}
-                {detailRow.sourceRole === 'provider' ? 'Provider' : 'Customer'}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Wallet Ref:</strong> {detailRow.walletId || '-'}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Amount:</strong> {formatCurrency(detailRow.amount)}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Status:</strong> {detailRow.status}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Payout Detail:</strong> {detailRow.accountLabel || '-'}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Reference:</strong> {detailRow.referenceId || '-'}
-              </Typography>
-              <Typography variant="body2">
-                <strong>Remark:</strong> {detailRow.remark || '-'}
-              </Typography>
-            </Stack>
-          )}
-        </DialogContent>
-        <DialogActions>
-          {detailRow && (() => {
-            const rowStatus = String(detailRow.status || '').toLowerCase();
-            const isPending = rowStatus === 'pending' || rowStatus === 'withdrawn';
-            return (
-              <>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    openManualDialog(detailRow);
-                  }}
-                >
-                  Adjust
-                </Button>
-                <Box sx={{ flex: 1 }} />
-                <Button onClick={() => setDetailOpen(false)}>Close</Button>
-                <Button
-                  variant="outlined"
-                  color="error"
-                  disabled={!isPending || actionLoadingId === detailRow._id}
-                  onClick={() => handleWithdrawalAction(detailRow, 'reject')}
-                >
-                  Reject
-                </Button>
-                <Button
-                  variant="contained"
-                  color="success"
-                  disabled={!isPending || actionLoadingId === detailRow._id}
-                  onClick={() => handleWithdrawalAction(detailRow, 'approve')}
-                >
-                  Approve
-                </Button>
-              </>
-            );
-          })()}
-        </DialogActions>
-      </Dialog>
+
 
       <Dialog open={manualOpen} onClose={() => !manualSubmitting && setManualOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>Manual Wallet Adjustment</DialogTitle>
@@ -751,6 +794,254 @@ const Withdrawals = () => {
           </Button>
           <Button disabled={manualSubmitting} variant="contained" onClick={submitManualAdjustment}>
             {manualSubmitting ? 'Saving...' : 'Submit'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      {/* Detailed Detail Dialog */}
+      <Dialog open={detailOpen} onClose={() => setDetailOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ pb: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Typography variant="h5">Withdrawal Details</Typography>
+          <IconButton onClick={() => setDetailOpen(false)} size="small" sx={{ color: 'grey.500' }}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ px: 3, pb: 3 }}>
+          {detailRow && (
+            <Stack spacing={2} sx={{ mt: 1 }}>
+              <Paper variant="outlined" sx={{ p: 2, bgcolor: 'grey.50' }}>
+                <Typography variant="caption" color="textSecondary" gutterBottom>
+                  STATUS
+                </Typography>
+                <Box sx={{ mt: 0.5 }}>
+                  <Chip
+                    size="small"
+                    label={detailRow.status?.toUpperCase()}
+                    color={
+                      isApprovedWithdrawal(detailRow.status)
+                        ? 'success'
+                        : isPendingWithdrawal(detailRow.status)
+                        ? 'warning'
+                        : 'error'
+                    }
+                  />
+                </Box>
+              </Paper>
+
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                <Paper variant="outlined" sx={{ p: 1.5 }}>
+                  <Typography variant="caption" color="textSecondary">
+                    AMOUNT
+                  </Typography>
+                  <Typography variant="subtitle1" fontWeight="600" color="primary">
+                    {formatCurrency(detailRow.amount)}
+                  </Typography>
+                </Paper>
+                <Paper variant="outlined" sx={{ p: 1.5 }}>
+                  <Typography variant="caption" color="textSecondary">
+                    SOURCE ROLE
+                  </Typography>
+                  <Typography variant="subtitle1" fontWeight="500">
+                    {detailRow.sourceRole?.toUpperCase() || 'N/A'}
+                  </Typography>
+                </Paper>
+              </Box>
+
+              <Paper variant="outlined" sx={{ p: 2 }}>
+                <Typography variant="caption" color="textSecondary" gutterBottom>
+                  BENEFICIARY INFORMATION
+                </Typography>
+                <Typography variant="subtitle1" fontWeight="600" sx={{ mt: 0.5 }}>
+                  {detailRow.beneficiaryName || 'N/A'}
+                </Typography>
+                <Typography variant="body2" color="textSecondary">
+                  {detailRow.beneficiaryEmail || detailRow.beneficiaryPhone || 'No contact info'}
+                </Typography>
+                {detailRow.accountLabel && (
+                  <Typography variant="body2" sx={{ mt: 1, p: 0.5, bgcolor: 'action.hover', borderRadius: 1 }}>
+                    {detailRow.accountLabel}
+                  </Typography>
+                )}
+              </Paper>
+
+              {/* Bank / Payout Account Details */}
+              {(() => {
+                const payout = detailRow.payoutAccount || detailRow.metadata?.payoutAccount || {};
+                const hasBankInfo = payout.bankName || payout.accountNumber || payout.accountHolderName || payout.ifscCode || payout.upiId;
+                if (!hasBankInfo) return null;
+                return (
+                  <Paper variant="outlined" sx={{ p: 2, borderLeft: '4px solid', borderLeftColor: 'info.main' }}>
+                    <Typography variant="caption" color="textSecondary" gutterBottom>
+                      BANK / PAYOUT ACCOUNT DETAILS
+                    </Typography>
+                    <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      {payout.mode && (
+                        <Box display="flex" justifyContent="space-between">
+                          <Typography variant="body2">Mode:</Typography>
+                          <Typography variant="body2" fontWeight="500">
+                            {payout.mode?.toUpperCase()}
+                          </Typography>
+                        </Box>
+                      )}
+                      {payout.accountHolderName && (
+                        <Box display="flex" justifyContent="space-between">
+                          <Typography variant="body2">Account Holder:</Typography>
+                          <Typography variant="body2" fontWeight="500">
+                            {payout.accountHolderName}
+                          </Typography>
+                        </Box>
+                      )}
+                      {payout.bankName && (
+                        <Box display="flex" justifyContent="space-between">
+                          <Typography variant="body2">Bank Name:</Typography>
+                          <Typography variant="body2" fontWeight="500">
+                            {payout.bankName}
+                          </Typography>
+                        </Box>
+                      )}
+                      {(payout.accountNumber || payout.maskedAccountNumber) && (
+                        <Box display="flex" justifyContent="space-between">
+                          <Typography variant="body2">Account Number:</Typography>
+                          <Typography variant="body2" fontWeight="500">
+                            {payout.maskedAccountNumber || payout.accountNumber}
+                          </Typography>
+                        </Box>
+                      )}
+                      {payout.ifscCode && (
+                        <Box display="flex" justifyContent="space-between">
+                          <Typography variant="body2">IFSC Code:</Typography>
+                          <Typography variant="body2" fontWeight="500">
+                            {payout.ifscCode}
+                          </Typography>
+                        </Box>
+                      )}
+                      {payout.upiId && (
+                        <Box display="flex" justifyContent="space-between">
+                          <Typography variant="body2">UPI ID:</Typography>
+                          <Typography variant="body2" fontWeight="500">
+                            {payout.upiId}
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                  </Paper>
+                );
+              })()}
+
+              <Paper variant="outlined" sx={{ p: 2 }}>
+                <Typography variant="caption" color="textSecondary" gutterBottom>
+                  TRANSACTION DETAILS
+                </Typography>
+                <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box display="flex" justifyContent="space-between">
+                    <Typography variant="body2">Reference ID:</Typography>
+                    <Typography variant="body2" fontWeight="500">
+                      {detailRow.referenceId || 'N/A'}
+                    </Typography>
+                  </Box>
+                  <Box display="flex" justifyContent="space-between">
+                    <Typography variant="body2">Wallet ID:</Typography>
+                    <Typography variant="body2" fontWeight="500">
+                      {detailRow.walletId || 'N/A'}
+                    </Typography>
+                  </Box>
+                  <Box display="flex" justifyContent="space-between">
+                    <Typography variant="body2">Created At:</Typography>
+                    <Typography variant="body2">
+                      {formatDateTime(detailRow.createdAt)}
+                    </Typography>
+                  </Box>
+                </Box>
+              </Paper>
+
+              {detailRow.remark && (
+                <Paper variant="outlined" sx={{ p: 2, borderLeft: '4px solid', borderLeftColor: 'primary.main' }}>
+                  <Typography variant="caption" color="textSecondary">
+                    REMARK/REASON
+                  </Typography>
+                  <Typography variant="body2" sx={{ mt: 0.5 }}>
+                    {detailRow.remark}
+                  </Typography>
+                </Paper>
+              )}
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: 2, pt: 0 }}>
+          {detailRow && (() => {
+            const isPending = isPendingWithdrawal(detailRow.status);
+            const isApproved = isApprovedWithdrawal(detailRow.status);
+            return (
+              <>
+                <Button
+                  onClick={() => openManualDialog(detailRow)}
+                  variant="outlined"
+                  size="small"
+                >
+                  Manage Wallet
+                </Button>
+                <Box sx={{ flex: 1 }} />
+                {isPending && (
+                  <>
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      disabled={actionLoadingId === detailRow._id}
+                      onClick={() => handleWithdrawalAction(detailRow, 'reject')}
+                    >
+                      Reject
+                    </Button>
+                    <Button
+                      variant="contained"
+                      color="success"
+                      disabled={actionLoadingId === detailRow._id}
+                      onClick={() => handleWithdrawalAction(detailRow, 'approve')}
+                    >
+                      Approve
+                    </Button>
+                  </>
+                )}
+              </>
+            );
+          })()}
+        </DialogActions>
+      </Dialog>
+
+      {/* Bulk Delete Confirm Dialog */}
+      <Dialog
+        open={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ textAlign: 'center', pb: 1 }}>
+          <Typography variant="h5" color="error">
+            Confirm Deletion
+          </Typography>
+        </DialogTitle>
+        <DialogContent sx={{ textAlign: 'center', py: 2 }}>
+          <Typography variant="body1">
+            Are you sure you want to delete <strong>{selectionModel.length}</strong> selected withdrawal requests?
+          </Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+            This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ justifyContent: 'center', p: 3, pt: 0 }}>
+          <Button
+            onClick={() => setConfirmDialogOpen(false)}
+            variant="outlined"
+            sx={{ minWidth: 100 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={confirmBulkDelete}
+            variant="contained"
+            color="error"
+            sx={{ minWidth: 100 }}
+            autoFocus
+          >
+            Delete
           </Button>
         </DialogActions>
       </Dialog>

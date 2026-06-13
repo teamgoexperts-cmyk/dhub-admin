@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
@@ -353,7 +353,7 @@ const ViewTeamMember = () => {
                                         primary="Salary"
                                         secondary={
                                             teamMember.salaryAmount
-                                                ? `ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹${teamMember.salaryAmount} (${getSalaryTypeLabel(teamMember.salaryType)})`
+                                                ? `ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹${teamMember.salaryAmount} (${getSalaryTypeLabel(teamMember.salaryType)})`
                                                 : 'N/A'
                                         }
                                     />

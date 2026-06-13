@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
     Box,
@@ -348,7 +348,7 @@ const CRMWebsiteBookingDetails = () => {
                                             <Stack spacing={2}>
                                                 <Box display="flex" justifyContent="space-between">
                                                     <Typography variant="body2">Estimated Amount:</Typography>
-                                                    <Typography variant="subtitle2" fontWeight="700">ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¹{booking.amount || '0.00'}</Typography>
+                                                    <Typography variant="subtitle2" fontWeight="700">ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¹{booking.amount || '0.00'}</Typography>
                                                 </Box>
                                                 <Box display="flex" justifyContent="space-between">
                                                     <Typography variant="body2">Payment Status:</Typography>

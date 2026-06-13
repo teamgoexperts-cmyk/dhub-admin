@@ -19,6 +19,7 @@ import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLab
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
+import FaqFields from 'src/components/shared/FaqFields';
 import { URLS } from '../../Url';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Service Provider' }];
@@ -83,6 +84,7 @@ const Providers = () => {
   const [documentType, setDocumentType] = useState('pan_card');
   const [loading, setLoading] = useState(false);
   const [tags, setTags] = useState([]);
+  const [faqs, setFaqs] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [autocomplete, setAutocomplete] = useState(null);
@@ -336,6 +338,7 @@ const Providers = () => {
 
       formData.append('metakeywords', tags.join(','));
       formData.append('documentType', 'pan_card');
+      formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
 
       await axios.post(URLS.AddProvider, formData, {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' }
@@ -614,6 +617,12 @@ const Providers = () => {
               <Grid item xs={12}><CustomFormLabel>Meta Keywords</CustomFormLabel><Box sx={{ border: '1px solid #ddd', p: 1, borderRadius: 1, display: 'flex', flexWrap: 'wrap', gap: 1 }}>{tags.map((t, i) => <Chip key={i} label={t} onDelete={() => setTags(tags.filter((_, idx) => idx !== i))} />)}<TextField variant="standard" value={inputValue} onChange={e => setInputValue(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (inputValue) { setTags([...tags, inputValue]); setInputValue(''); } } }} placeholder="Type and press Enter, e.g. Plumbing" /></Box></Grid>
               <Grid item xs={12}><CustomFormLabel>Meta Description</CustomFormLabel><CustomTextField name="metaDescription" value={form.metaDescription} onChange={handleChange} fullWidth multiline rows={2} placeholder="e.g. Providing quality plumbing services in Bangalore..." /></Grid>
             </Grid>
+          </ParentCard>
+
+          <ParentCard title="FAQs">
+            <Box sx={{ p: 2 }}>
+              <FaqFields faqs={faqs} setFaqs={setFaqs} />
+            </Box>
           </ParentCard>
 
           <Box sx={{ mt: 3, display: 'flex', justifyContent: 'flex-end' }}>

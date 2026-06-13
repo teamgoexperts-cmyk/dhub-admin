@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
-import { IconEye, IconAnalyze, IconTrash } from '@tabler/icons-react';
+import { IconEye, IconAnalyze, IconTrash, IconDownload } from '@tabler/icons-react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import PageContainer from 'src/components/container/PageContainer';
@@ -31,6 +31,8 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import axios from 'axios';
 import { URLS } from '../../Url';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 // Styled Components
 const CustomSelect = styled(Select)({
@@ -59,6 +61,7 @@ const RejectedProfessionalProviders = () => {
   const [openModal, setOpenModal] = useState(false);
   const [viewCommentModal, setViewCommentModal] = useState(false);
   const [selectedComment, setSelectedComment] = useState('');
+  const [selectionModel, setSelectionModel] = useState([]);
   const [formEdit, setFormEdit] = useState({
     _id: '',
     status: '',
@@ -199,7 +202,7 @@ const RejectedProfessionalProviders = () => {
       try {
         const url = `${URLS.Base}/v1/dhubApi/admin/professional-providers/delete-professional-provider/${providerData._id}`;
 
-        const res = await axios.delete(url, {
+        const res = await axios.put(url, {}, {
           headers: { Authorization: `Bearer ${token}` },
         });
 
@@ -214,6 +217,46 @@ const RejectedProfessionalProviders = () => {
       } finally {
         setLoading(false);
       }
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!token) return toast.error('Authentication token missing.');
+    if (selectionModel.length === 0) return toast.warning('Please select at least one provider.');
+    if (!window.confirm(`Do you really want to delete ${selectionModel.length} provider(s)?`)) return;
+
+    const selectedProviders = selectionModel.map((id) => rows.find((row) => row.id === id)).filter(Boolean);
+    setLoading(true);
+    try {
+      await axios.post(
+        URLS.BulkDeleteProfessionalProviders,
+        { ids: selectedProviders.map((provider) => provider._id) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      toast.success('Selected providers deleted successfully');
+      setSelectionModel([]);
+      getData(search.trim());
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Bulk delete failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!token) return toast.error('Authentication token missing.');
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProfessionalProviders, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { type: 'rejected', searchQuery: search },
+        responseType: 'blob',
+      });
+      downloadExcelBlob(res.data, `rejected-professional-providers-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export providers');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -416,6 +459,14 @@ const RejectedProfessionalProviders = () => {
               onChange={handleSearch}
               sx={{ minWidth: { xs: 150, sm: 250 }, bgcolor: 'background.paper' }}
             />
+            <Button variant="contained" disabled={loading} onClick={handleExport} startIcon={<IconDownload size={18} />} sx={excelButtonSx}>
+              Export
+            </Button>
+            {(rolesAndPermission.professional_providers_delete === true || rolesAndPermission.accessAll === true) && (
+              <Button variant="outlined" color="error" disabled={loading || selectionModel.length === 0} onClick={handleBulkDelete} startIcon={<IconTrash size={18} />}>
+                Delete ({selectionModel.length})
+              </Button>
+            )}
           </Box>
         </Box>
         <Divider />
@@ -435,6 +486,9 @@ const RejectedProfessionalProviders = () => {
                 disableRowSelectionOnClick
                 loading={loading}
                 autoHeight
+                checkboxSelection
+                rowSelectionModel={selectionModel}
+                onRowSelectionModelChange={(newSelection) => setSelectionModel(newSelection)}
                 initialState={{
                   pagination: {
                     paginationModel: { pageSize: 10 },

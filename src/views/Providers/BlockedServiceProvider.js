@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
-import { IconAnalyze, IconEye, IconTrash, IconChartBar, IconDotsVertical, IconLockOpen } from '@tabler/icons-react';
+import { IconAnalyze, IconEye, IconTrash, IconChartBar, IconDotsVertical, IconLockOpen, IconDownload } from '@tabler/icons-react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import PageContainer from 'src/components/container/PageContainer';
@@ -37,6 +37,8 @@ import { useNavigate } from 'react-router';
 import axios from 'axios';
 import { URLS } from '../../Url';
 import { getEncodedImageUrl } from 'src/utils/imageHelper';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 // Styled Components
 const CustomSelect = styled(Select)({
@@ -378,33 +380,38 @@ const BlockedServiceProvider = () => {
     }
 
     setLoading(true);
-    let successCount = 0;
-    let errorCount = 0;
-
     try {
-      for (const provider of selectedProviders) {
-        try {
-          await axios.delete(`${URLS.DeleteProvider}/${provider._id}`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          successCount++;
-        } catch (error) {
-          errorCount++;
-          console.error(`Failed to delete provider ${provider._id}:`, error);
-        }
-      }
-
-      if (successCount > 0) {
-        toast.success(`Successfully deleted ${successCount} provider(s).`);
-      }
-      if (errorCount > 0) {
-        toast.error(`Failed to delete ${errorCount} provider(s).`);
-      }
-
+      await axios.post(
+        URLS.BulkDeleteProvider,
+        { ids: selectedProviders.map((provider) => provider._id) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      toast.success(`Successfully deleted ${selectedProviders.length} provider(s).`);
       setSelectionModel([]);
       getData();
     } catch (error) {
       toast.error('An error occurred during bulk delete.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProviders, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: {
+          type: 'blocked',
+          searchQuery: search,
+          childcategoryId: selectedCategoryId,
+        },
+        responseType: 'blob',
+      });
+      downloadExcelBlob(res.data, `blocked-service-providers-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export providers');
     } finally {
       setLoading(false);
     }
@@ -724,6 +731,17 @@ const BlockedServiceProvider = () => {
                 )}
 
                 {/* âœ… NEW: Bulk Delete Button */}
+                <Button
+                  variant="contained"
+                  size="small"
+                  disabled={loading}
+                  onClick={handleExport}
+                  startIcon={<IconDownload size={18} />}
+                  sx={excelButtonSx}
+                >
+                  Export
+                </Button>
+
                 {(rolesAndPermission.blocked_providers_edit || rolesAndPermission.accessAll) && (
                   <Button
                     variant="outlined"

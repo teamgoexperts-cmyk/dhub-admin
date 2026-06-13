@@ -13,7 +13,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { IconEye, IconRestore, IconSearch, IconTrash } from '@tabler/icons-react';
+import { IconDownload, IconEye, IconRestore, IconSearch, IconTrash } from '@tabler/icons-react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useTheme } from '@mui/material/styles';
@@ -21,6 +21,8 @@ import PageContainer from 'src/components/container/PageContainer';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import { URLS } from 'src/Url';
 import { getEncodedImageUrl } from 'src/utils/imageHelper';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Deleted Service Providers' }];
 
@@ -30,6 +32,7 @@ const DeletedServiceProvider = () => {
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [data, setData] = useState([]);
+  const [selectionModel, setSelectionModel] = useState([]);
 
   const authData = JSON.parse(localStorage.getItem('user'));
   const rolesAndPermission = authData?.rolesAndPermission?.[0] || {};
@@ -96,6 +99,51 @@ const DeletedServiceProvider = () => {
       getData();
     } catch (error) {
       toast.error(error?.response?.data?.message || 'Failed to delete provider');
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!token) return;
+    if (selectionModel.length === 0) {
+      toast.warning('Please select at least one provider to delete permanently.');
+      return;
+    }
+    if (!window.confirm(`Are you sure you want to permanently delete ${selectionModel.length} provider(s)?`)) return;
+
+    setLoading(true);
+    try {
+      await axios.post(
+        URLS.BulkDeleteProviderPermanent,
+        { ids: selectionModel },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      toast.success('Selected providers deleted permanently');
+      setSelectionModel([]);
+      getData();
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to delete selected providers');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProviders, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: {
+          type: 'deleted',
+          searchQuery: search,
+        },
+        responseType: 'blob',
+      });
+      downloadExcelBlob(res.data, `deleted-service-providers-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to export deleted providers');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -215,15 +263,37 @@ const DeletedServiceProvider = () => {
       <ToastContainer position="top-right" autoClose={3000} />
 
       <Paper variant="outlined" sx={{ borderRadius: 2 }}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" p={2} gap={2}>
+        <Box display="flex" justifyContent="space-between" alignItems="center" p={2} gap={2} flexWrap="wrap">
           <Typography variant="h6">Deleted Service Providers</Typography>
-          <TextField
-            size="small"
-            placeholder="Search by name, business name or mobile"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            InputProps={{ startAdornment: <IconSearch size={16} style={{ marginRight: 8 }} /> }}
-          />
+          <Box display="flex" gap={1} alignItems="center" flexWrap="wrap">
+            <TextField
+              size="small"
+              placeholder="Search by name, business name or mobile"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              InputProps={{ startAdornment: <IconSearch size={16} style={{ marginRight: 8 }} /> }}
+            />
+            <Button
+              variant="contained"
+              disabled={loading}
+              onClick={handleExport}
+              startIcon={<IconDownload size={18} />}
+              sx={excelButtonSx}
+            >
+              Export
+            </Button>
+            {(rolesAndPermission.all_providers_delete || rolesAndPermission.accessAll) && (
+              <Button
+                variant="outlined"
+                color="error"
+                disabled={loading || selectionModel.length === 0}
+                onClick={handleBulkDelete}
+                startIcon={<IconTrash size={18} />}
+              >
+                Delete ({selectionModel.length})
+              </Button>
+            )}
+          </Box>
         </Box>
         <Divider />
         <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
@@ -236,6 +306,9 @@ const DeletedServiceProvider = () => {
             pageSizeOptions={[10, 20, 50]}
             initialState={{ pagination: { paginationModel: { pageSize: 10 } } }}
             disableRowSelectionOnClick
+            checkboxSelection
+            rowSelectionModel={selectionModel}
+            onRowSelectionModelChange={(newSelection) => setSelectionModel(newSelection)}
             disableColumnMenu
             sx={{
               '& .MuiDataGrid-cell:focus': { outline: 'none' },

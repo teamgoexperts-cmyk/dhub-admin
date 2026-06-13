@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Box,
   Button,
@@ -13,14 +13,16 @@ import {
   Typography,
 } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
-import { IconEye, IconTrash } from '@tabler/icons-react';
+import { IconDownload, IconEye, IconTrash } from '@tabler/icons-react';
 import { toast, ToastContainer } from 'react-toastify';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import PageContainer from 'src/components/container/PageContainer';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import { URLS } from '../../Url';
+import { exportRowsToExcel } from 'src/utils/tableExport';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'Manage Tickets' }];
 
@@ -49,23 +51,20 @@ const roleLabel = (role) => {
 
 const ProviderComplaints = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'all');
+  const [statusGroupFilter, setStatusGroupFilter] = useState(searchParams.get('statusGroup') || 'all');
+  const [priorityFilter, setPriorityFilter] = useState(searchParams.get('priority') || 'all');
+  const [priorityGroupFilter, setPriorityGroupFilter] = useState(searchParams.get('priorityGroup') || 'all');
+  const [dateRangeFilter, setDateRangeFilter] = useState(searchParams.get('dateRange') || 'all');
   const [roleFilter, setRoleFilter] = useState('all');
   const [departmentFilter, setDepartmentFilter] = useState('all');
-
-  const relatedOptions = [
-    { label: 'All Categories', value: 'all' },
-    { label: 'Booking Issue', value: 'Booking Ops' },
-    { label: 'Payment / Refund', value: 'Billing & Wallet' },
-    { label: 'Wallet Issue', value: 'Billing & Wallet' },
-    { label: 'Service Quality', value: 'Customer Support' },
-    { label: 'Address Issue', value: 'Customer Support' },
-    { label: 'Technical Support', value: 'Technical Support' },
-    { label: 'General Support', value: 'Customer Support' },
-  ];
+  const [categories, setCategories] = useState([]);
+  const [selectionModel, setSelectionModel] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const getToken = () => {
     try {
@@ -77,6 +76,27 @@ const ProviderComplaints = () => {
   };
 
   const token = getToken();
+
+  useEffect(() => {
+    setStatusFilter(searchParams.get('status') || 'all');
+    setStatusGroupFilter(searchParams.get('statusGroup') || 'all');
+    setPriorityFilter(searchParams.get('priority') || 'all');
+    setPriorityGroupFilter(searchParams.get('priorityGroup') || 'all');
+    setDateRangeFilter(searchParams.get('dateRange') || 'all');
+  }, [searchParams]);
+
+  const fetchCategories = useCallback(async () => {
+    try {
+      const res = await axios.get(URLS.SupportCaseCategories, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setCategories(res.data?.data || []);
+    } catch {
+      // silently ignore — filter still works with "All Categories"
+    }
+  }, [token]);
+
+  useEffect(() => { fetchCategories(); }, [fetchCategories]);
 
   const fetchTickets = async (searchQuery = search) => {
     if (!token) {
@@ -91,6 +111,10 @@ const ProviderComplaints = () => {
         {
           searchQuery: searchQuery,
           status: statusFilter,
+          statusGroup: statusGroupFilter,
+          priority: priorityFilter,
+          priorityGroup: priorityGroupFilter,
+          dateRange: dateRangeFilter,
           raisedByRole: roleFilter,
           department: departmentFilter,
         },
@@ -103,6 +127,7 @@ const ProviderComplaints = () => {
       );
 
       setTickets(res.data?.data || []);
+      setSelectionModel([]);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Failed to fetch tickets');
       setTickets([]);
@@ -114,7 +139,7 @@ const ProviderComplaints = () => {
   // Auto-refresh when filters change
   useEffect(() => {
     fetchTickets();
-  }, [statusFilter, roleFilter, departmentFilter]);
+  }, [statusFilter, statusGroupFilter, priorityFilter, priorityGroupFilter, dateRangeFilter, roleFilter, departmentFilter]);
 
   // Debounced search
   useEffect(() => {
@@ -154,6 +179,93 @@ const ProviderComplaints = () => {
       })),
     [tickets],
   );
+
+  const hasDashboardFilter =
+    statusFilter !== 'all' ||
+    statusGroupFilter !== 'all' ||
+    priorityFilter !== 'all' ||
+    priorityGroupFilter !== 'all' ||
+    dateRangeFilter !== 'all';
+
+  const dashboardFilterLabel = useMemo(() => {
+    const labels = [];
+    if (statusFilter === 'open') labels.push('Open / Pending');
+    if (statusFilter && !['all', 'open'].includes(statusFilter)) labels.push(String(statusFilter).replace('-', ' '));
+    if (statusGroupFilter === 'pending') labels.push('Pending');
+    if (statusGroupFilter === 'resolved') labels.push('Resolved');
+    if (priorityFilter !== 'all') labels.push(priorityFilter);
+    if (priorityGroupFilter === 'highUrgent') labels.push('High / Urgent');
+    if (dateRangeFilter === 'today') labels.push('Today');
+    if (dateRangeFilter === 'week') labels.push('This Week');
+    if (dateRangeFilter === 'month') labels.push('This Month');
+    return labels.join(' - ');
+  }, [statusFilter, statusGroupFilter, priorityFilter, priorityGroupFilter, dateRangeFilter]);
+
+  const clearDashboardFilters = () => {
+    setStatusFilter('all');
+    setStatusGroupFilter('all');
+    setPriorityFilter('all');
+    setPriorityGroupFilter('all');
+    setDateRangeFilter('all');
+    setSearchParams({});
+  };
+
+  const handleBulkDelete = async () => {
+    if (!selectionModel.length) return toast.error('Please select tickets to delete');
+    if (!window.confirm(`Delete ${selectionModel.length} selected ticket(s)?`)) return;
+
+    setBulkDeleting(true);
+    try {
+      await Promise.all(
+        selectionModel.map((id) =>
+          axios.delete(URLS.DeleteSupportTicket(id), {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+        ),
+      );
+      toast.success('Selected tickets deleted successfully');
+      setSelectionModel([]);
+      fetchTickets();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to delete selected tickets');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleExportExcel = () => {
+    exportRowsToExcel({
+      rows,
+      fileName: `support-tickets-${new Date().toISOString().slice(0, 10)}.xls`,
+      columns: [
+        { label: 'S.No', value: (_row, index) => index + 1 },
+        { label: 'Ticket ID', value: 'ticketId' },
+        { label: 'Type', value: (row) => roleLabel(row.raisedByRole) },
+        { label: 'Name', value: 'name' },
+        { label: 'Related To', value: 'department' },
+        { label: 'Priority', value: 'priority' },
+        { label: 'Status', value: 'status' },
+        { label: 'Date', value: 'date' },
+        { label: 'Time', value: 'time' },
+      ],
+    });
+    toast.success('Excel download started');
+  };
+
+  const clearDashboardFilterParams = (updates = {}) => {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('statusGroup');
+    nextParams.delete('priorityGroup');
+    nextParams.delete('dateRange');
+    Object.entries(updates).forEach(([key, value]) => {
+      if (!value || value === 'all') {
+        nextParams.delete(key);
+      } else {
+        nextParams.set(key, value);
+      }
+    });
+    setSearchParams(nextParams);
+  };
 
   const columns = useMemo(
     () => [
@@ -248,11 +360,30 @@ const ProviderComplaints = () => {
 
       <Paper variant="outlined" sx={{ borderRadius: 2 }}>
         <Box display="flex" justifyContent="space-between" alignItems="center" p={2} gap={2} flexWrap="wrap">
-          <Typography variant="h6">Support Tickets ({tickets.length})</Typography>
+          <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
+            <Typography variant="h6">Support Tickets ({tickets.length})</Typography>
+            {hasDashboardFilter && (
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label={dashboardFilterLabel}
+                onDelete={clearDashboardFilters}
+              />
+            )}
+          </Box>
           <Box display="flex" gap={2} flexWrap="wrap" alignItems="center">
             <FormControl size="small" sx={{ minWidth: 150 }}>
               <InputLabel>Status Filter</InputLabel>
-              <Select value={statusFilter} label="Status Filter" onChange={(e) => setStatusFilter(e.target.value)}>
+              <Select
+                value={statusFilter}
+                label="Status Filter"
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setStatusGroupFilter('all');
+                  clearDashboardFilterParams({ status: e.target.value });
+                }}
+              >
                 <MenuItem value="all">All Status</MenuItem>
                 <MenuItem value="open">Open / Pending</MenuItem>
                 <MenuItem value="in-progress">In Progress</MenuItem>
@@ -260,6 +391,24 @@ const ProviderComplaints = () => {
                 <MenuItem value="waiting-provider">Waiting Provider</MenuItem>
                 <MenuItem value="resolved">Resolved</MenuItem>
                 <MenuItem value="closed">Closed</MenuItem>
+              </Select>
+            </FormControl>
+            <FormControl size="small" sx={{ minWidth: 150 }}>
+              <InputLabel>Priority Filter</InputLabel>
+              <Select
+                value={priorityFilter}
+                label="Priority Filter"
+                onChange={(e) => {
+                  setPriorityFilter(e.target.value);
+                  setPriorityGroupFilter('all');
+                  clearDashboardFilterParams({ priority: e.target.value });
+                }}
+              >
+                <MenuItem value="all">All Priority</MenuItem>
+                <MenuItem value="Urgent">Urgent</MenuItem>
+                <MenuItem value="High">High</MenuItem>
+                <MenuItem value="Medium">Medium</MenuItem>
+                <MenuItem value="Low">Low</MenuItem>
               </Select>
             </FormControl>
             <FormControl size="small" sx={{ minWidth: 150 }}>
@@ -273,8 +422,9 @@ const ProviderComplaints = () => {
             <FormControl size="small" sx={{ minWidth: 160 }}>
               <InputLabel>Related To</InputLabel>
               <Select value={departmentFilter} label="Related To" onChange={(e) => setDepartmentFilter(e.target.value)}>
-                {relatedOptions.map((opt) => (
-                  <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>
+                <MenuItem value="all">All Categories</MenuItem>
+                {categories.map((cat) => (
+                  <MenuItem key={cat._id} value={cat.name}>{cat.name}</MenuItem>
                 ))}
               </Select>
             </FormControl>
@@ -285,6 +435,26 @@ const ProviderComplaints = () => {
               onChange={(e) => setSearch(e.target.value)}
               sx={{ minWidth: { xs: 220, sm: 300 }, bgcolor: 'background.paper' }}
             />
+            <Button
+              variant="contained"
+              startIcon={<IconDownload size={18} />}
+              onClick={handleExportExcel}
+              disabled={loading || rows.length === 0}
+              sx={excelButtonSx}
+            >
+              Excel
+            </Button>
+            {selectionModel.length > 0 && (
+              <Button
+                variant="outlined"
+                color="error"
+                startIcon={<IconTrash size={18} />}
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting}
+              >
+                {bulkDeleting ? 'Deleting...' : `Delete (${selectionModel.length})`}
+              </Button>
+            )}
             <Button variant="contained" onClick={() => fetchTickets()} disabled={loading}>
               Refresh
             </Button>
@@ -297,6 +467,9 @@ const ProviderComplaints = () => {
             columns={columns}
             loading={loading}
             autoHeight
+            checkboxSelection
+            rowSelectionModel={selectionModel}
+            onRowSelectionModelChange={(newSelection) => setSelectionModel(newSelection)}
             disableRowSelectionOnClick
             pageSizeOptions={[10, 20, 50]}
             initialState={{

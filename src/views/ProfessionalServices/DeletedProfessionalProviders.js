@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
-import { IconEye, IconTrash, IconRotate2, IconAlertCircle } from '@tabler/icons-react';
+import { IconEye, IconTrash, IconRotate2, IconAlertCircle, IconDownload } from '@tabler/icons-react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import PageContainer from 'src/components/container/PageContainer';
@@ -31,6 +31,8 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
 import axios from 'axios';
 import { URLS } from '../../Url';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
 
 // Styled Components
 const CustomPagination = styled(Pagination)({
@@ -63,6 +65,7 @@ const DeletedProfessionalProviders = () => {
   const [restoreDialog, setRestoreDialog] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState(null);
   const [deleteReason, setDeleteReason] = useState('');
+  const [selectionModel, setSelectionModel] = useState([]);
   const [LIMIT] = useState(10);
 
   // âœ… Fetch deleted professional provider data with pagination
@@ -165,7 +168,7 @@ const DeletedProfessionalProviders = () => {
 
     setLoading(true);
     try {
-      const url = `${URLS.Base}/v1/dhubApi/admin/professional-providers/delete-professional-provider/${selectedProvider._id}`;
+      const url = `${URLS.Base}/v1/dhubApi/admin/professional-providers/permanent-delete-professional-provider/${selectedProvider._id}`;
       const payload = {
         reason: deleteReason.trim(),
       };
@@ -184,6 +187,47 @@ const DeletedProfessionalProviders = () => {
       const message = error.response?.data?.message || 'Permanent deletion failed';
       toast.error(message);
       console.error('Delete error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBulkPermanentDelete = async () => {
+    if (!token) return toast.error('Authentication token missing.');
+    if (selectionModel.length === 0) return toast.warning('Please select at least one provider.');
+    if (!window.confirm(`Permanently delete ${selectionModel.length} provider(s)? This cannot be undone.`)) return;
+
+    const selectedProviders = selectionModel.map((id) => rows.find((row) => row.id === id)).filter(Boolean);
+
+    setLoading(true);
+    try {
+      await axios.post(
+        URLS.BulkPermanentDeleteProfessionalProviders,
+        { ids: selectedProviders.map((provider) => provider._id) },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      toast.success('Selected providers permanently deleted');
+      setSelectionModel([]);
+      getData(currentPage, search);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Bulk permanent delete failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!token) return toast.error('Authentication token missing.');
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProfessionalProviders, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { type: 'deleted', searchQuery: search },
+        responseType: 'blob',
+      });
+      downloadExcelBlob(res.data, `deleted-professional-providers-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export providers');
     } finally {
       setLoading(false);
     }
@@ -328,7 +372,7 @@ const DeletedProfessionalProviders = () => {
         field: 'action',
         headerName: 'Action',
         flex: 1.2,
-        minWidth: 200,
+        minWidth: 240,
         sortable: false,
         filterable: false,
         renderCell: (params) => (
@@ -358,7 +402,7 @@ const DeletedProfessionalProviders = () => {
               </Button>
             )}
 
-            {/* {(rolesAndPermission.professional_providers_delete === true ||
+            {(rolesAndPermission.professional_providers_delete === true ||
               rolesAndPermission.accessAll === true) && (
               <Button
                 size="small"
@@ -367,10 +411,11 @@ const DeletedProfessionalProviders = () => {
                 onClick={() => handleDeleteClick(params.row)}
                 disabled={loading}
                 sx={{ minWidth: '32px', padding: '4px 6px' }}
+                title="Delete Permanently"
               >
                 <IconTrash stroke={1.5} size={18} />
               </Button>
-            )} */}
+            )}
           </Box>
         ),
       },
@@ -424,6 +469,14 @@ const DeletedProfessionalProviders = () => {
               onChange={handleSearch}
               sx={{ minWidth: { xs: 150, sm: 250 }, bgcolor: 'background.paper' }}
             />
+            <Button variant="contained" disabled={loading} onClick={handleExport} startIcon={<IconDownload size={18} />} sx={excelButtonSx}>
+              Export
+            </Button>
+            {(rolesAndPermission.professional_providers_delete === true || rolesAndPermission.accessAll === true) && (
+              <Button variant="outlined" color="error" disabled={loading || selectionModel.length === 0} onClick={handleBulkPermanentDelete} startIcon={<IconTrash size={18} />}>
+                Delete ({selectionModel.length})
+              </Button>
+            )}
           </Box>
         </Box>
         <Divider />
@@ -443,6 +496,9 @@ const DeletedProfessionalProviders = () => {
                   loading={loading}
                   autoHeight
                   hideFooter
+                  checkboxSelection
+                  rowSelectionModel={selectionModel}
+                  onRowSelectionModelChange={(newSelection) => setSelectionModel(newSelection)}
                   disableColumnMenu
                 />
               </Box>

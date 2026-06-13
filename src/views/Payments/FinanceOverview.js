@@ -105,48 +105,7 @@ const FinanceOverview = () => {
         </Grid>
 
         <Grid container spacing={2} sx={{ mt: 1 }}>
-          <Grid item xs={12} lg={7}>
-            <Card variant="outlined" sx={{ height: '100%' }}>
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  Collections split
-                </Typography>
-                {loading ? (
-                  <Stack spacing={1}>
-                    <Skeleton height={28} />
-                    <Skeleton height={28} />
-                  </Stack>
-                ) : (
-                  <Stack spacing={2}>
-                    <Box>
-                      <Typography variant="body2" color="text.secondary">
-                        Verified partner bookings
-                      </Typography>
-                      <Typography variant="h6" fontWeight={700}>
-                        {formatCurrency(data?.collections?.verifiedPartner?.totalAmount)}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Paid bookings: {data?.collections?.verifiedPartner?.count || 0}
-                      </Typography>
-                    </Box>
-                    <Box>
-                      <Typography variant="body2" color="text.secondary">
-                        Professional bookings
-                      </Typography>
-                      <Typography variant="h6" fontWeight={700}>
-                        {formatCurrency(data?.collections?.professional?.totalAmount)}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Paid bookings: {data?.collections?.professional?.count || 0}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-
-          <Grid item xs={12} lg={5}>
+          <Grid item xs={12}>
             <Card variant="outlined" sx={{ height: '100%' }}>
               <CardContent>
                 <Typography variant="h6" gutterBottom>
@@ -188,47 +147,6 @@ const FinanceOverview = () => {
               </CardContent>
             </Card>
           </Grid>
-        </Grid>
-
-        <Grid container spacing={2} sx={{ mt: 1 }}>
-          <Grid item xs={12} lg={6}>
-            <Card variant="outlined">
-              <CardContent>
-                <Typography variant="h6" gutterBottom>
-                  Withdrawal queue
-                </Typography>
-                {loading ? (
-                  <Stack spacing={1}>
-                    <Skeleton height={28} />
-                    <Skeleton height={28} />
-                  </Stack>
-                ) : (
-                  <Stack spacing={1.5}>
-                    <Box display="flex" justifyContent="space-between">
-                      <Typography variant="body2">Customer withdrawals pending</Typography>
-                      <Typography variant="body2" fontWeight={700}>
-                        {data?.withdrawals?.users?.pending?.count || 0}
-                      </Typography>
-                    </Box>
-                    <Box display="flex" justifyContent="space-between">
-                      <Typography variant="body2">Provider withdrawals pending</Typography>
-                      <Typography variant="body2" fontWeight={700}>
-                        {(data?.withdrawals?.providers?.pending?.count || 0) +
-                          (data?.withdrawals?.providers?.withdrawn?.count || 0)}
-                      </Typography>
-                    </Box>
-                    <Box display="flex" justifyContent="space-between">
-                      <Typography variant="body2">Customer withdrawn amount</Typography>
-                      <Typography variant="body2" fontWeight={700}>
-                        {formatCurrency(data?.withdrawals?.users?.success?.amount || 0)}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-
         </Grid>
       </Paper>
     </PageContainer>

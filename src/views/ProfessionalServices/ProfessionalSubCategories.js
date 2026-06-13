@@ -1,9 +1,9 @@
-﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import CustomCheckbox from '../../components/forms/theme-elements/CustomCheckbox';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
-import { IconPlus, IconEdit, IconTrash, IconEye } from '@tabler/icons-react';
+import { IconPlus, IconEdit, IconTrash, IconEye, IconDownload, IconStar, IconStarFilled } from '@tabler/icons-react';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
 import { ToastContainer, toast } from 'react-toastify';
@@ -31,11 +31,16 @@ import {
   styled,
   FormHelperText,
   FormControlLabel,
+  IconButton,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 import { URLS } from '../../Url';
 import axios from 'axios';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
+import ImageHoverPreview from 'src/components/shared/ImageHoverPreview';
+import FaqFields from 'src/components/shared/FaqFields';
 
 // API Base URL for Professional Sub Categories
 const API_BASE_URL = 'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-subcategory';
@@ -107,6 +112,7 @@ const AddProfessionalSubCategoryForm = ({ onClose, onSubmit, loading }) => {
     slug: '',
     categoryId: '',
     serviceId: '',
+    title: '',
     description: '',
     status: 'active',
     metaTitle: '',
@@ -120,6 +126,7 @@ const AddProfessionalSubCategoryForm = ({ onClose, onSubmit, loading }) => {
 
   const [tags, setTags] = useState([]);
   const [inputValue, setInputValue] = useState('');
+  const [faqs, setFaqs] = useState([]);
 
   const [categories, setCategories] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
@@ -186,7 +193,7 @@ const AddProfessionalSubCategoryForm = ({ onClose, onSubmit, loading }) => {
     setForm((prev) => ({ ...prev, slug: generateSlug(e.target.value) }));
   };
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIXED CATEGORY CHANGE (important)
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIXED CATEGORY CHANGE (important)
   const handleCategoryChange = (e) => {
     const selectedId = e?.target?.value ?? e;
 
@@ -252,11 +259,13 @@ const AddProfessionalSubCategoryForm = ({ onClose, onSubmit, loading }) => {
     );
     formData.append('serviceId', form.serviceId);
     formData.append('categoryId', form.categoryId);
+    formData.append('title', form.title.trim());
     formData.append('description', form.description.trim());
     formData.append('status', form.status);
     formData.append('metaTitle', form.metaTitle.trim());
     formData.append('metaDescription', form.metaDescription.trim());
     formData.append('metakeywords', tags.join(','));
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
     formData.append('image', imageFile);
     formData.append('subcategoryIcon', iconFile);
 
@@ -323,6 +332,15 @@ const AddProfessionalSubCategoryForm = ({ onClose, onSubmit, loading }) => {
                 <MenuItem value="inactive">Inactive</MenuItem>
               </CustomSelect>
             </Grid>
+            <Grid item xs={12} md={4}>
+              <CustomFormLabel>Title</CustomFormLabel>
+              <CustomTextField
+                name="title"
+                value={form.title}
+                onChange={handleChange}
+                fullWidth
+              />
+            </Grid>
 
             <Grid item xs={12}>
               <CustomFormLabel>Description</CustomFormLabel>
@@ -361,6 +379,7 @@ const AddProfessionalSubCategoryForm = ({ onClose, onSubmit, loading }) => {
                 />
               )}
             </Grid>
+            <FaqFields faqs={faqs} setFaqs={setFaqs} />
 
           </Grid>
         </ParentCard>
@@ -454,7 +473,8 @@ const EditProfessionalSubCategoryForm = ({
     name: initialData?.name || '',
     slug: initialData?.slug || generateSlug(initialData?.name || ''),
     categoryId: initialData?.categoryId || '',
-    serviceId: initialData?.serviceId || '', // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIX
+    serviceId: initialData?.serviceId || '', // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIX
+    title: initialData?.title || '',
     description: initialData?.description || '',
     status: initialData?.status || 'active',
     metaTitle: initialData?.metaTitle || '',
@@ -469,11 +489,13 @@ const EditProfessionalSubCategoryForm = ({
       slug: initialData.slug || generateSlug(initialData.name || ''),
       categoryId: initialData.categoryId || '',
       serviceId: initialData.serviceId || '',
+      title: initialData.title || '',
       description: initialData.description || '',
       status: initialData.status || 'active',
       metaTitle: initialData.metaTitle || '',
       metaDescription: initialData.metaDescription || '',
     });
+    setFaqs(Array.isArray(initialData.faqs) ? initialData.faqs : []);
   }, [initialData?._id]);
 
   const [imageFile, setImageFile] = useState(null);
@@ -499,6 +521,7 @@ const EditProfessionalSubCategoryForm = ({
   });
 
   const [inputValue, setInputValue] = useState('');
+  const [faqs, setFaqs] = useState(Array.isArray(initialData?.faqs) ? initialData.faqs : []);
 
   // =============================
   // CATEGORY DROPDOWN
@@ -544,7 +567,7 @@ const EditProfessionalSubCategoryForm = ({
     fetchCategories();
   }, []);
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ Sync serviceId on initial load (EDIT case)
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ Sync serviceId on initial load (EDIT case)
   useEffect(() => {
     if (form.categoryId && categories.length > 0 && !form.serviceId) {
       const selected = categories.find(c => c._id === form.categoryId);
@@ -579,7 +602,7 @@ const EditProfessionalSubCategoryForm = ({
     setForm((prev) => ({ ...prev, slug: generateSlug(e.target.value) }));
   };
 
-  // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIXED CATEGORY HANDLER
+  // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIXED CATEGORY HANDLER
   const handleCategoryChange = (e) => {
     const selectedId = e?.target?.value ?? e;
     const selectedCategory = categories.find(cat => cat._id === selectedId);
@@ -647,13 +670,15 @@ const EditProfessionalSubCategoryForm = ({
       'slug',
       (form.slug && form.slug.trim()) || generateSlug(form.name.trim())
     );
-    formData.append('serviceId', form.serviceId); // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIX
+    formData.append('serviceId', form.serviceId); // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIX
     formData.append('categoryId', form.categoryId);
+    formData.append('title', form.title.trim());
     formData.append('description', form.description.trim());
     formData.append('status', form.status);
     formData.append('metaTitle', form.metaTitle.trim());
     formData.append('metaDescription', form.metaDescription.trim());
     formData.append('metakeywords', tags.join(','));
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
 
     if (imageFile) formData.append('image', imageFile);
     if (iconFile) formData.append('subcategoryIcon', iconFile);
@@ -712,7 +737,7 @@ const EditProfessionalSubCategoryForm = ({
                 value={form.categoryId}
                 name="categoryId"
                 required
-                onChange={handleCategoryChange} // ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦ FIX
+                onChange={handleCategoryChange} // ÃƒÆ’Ã‚Â¢Ãƒâ€¦Ã¢â‚¬Å“ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ FIX
                 fullWidth
                 variant="outlined"
                 disabled={loadingCategories}
@@ -745,6 +770,21 @@ const EditProfessionalSubCategoryForm = ({
                 <MenuItem value="active">Active</MenuItem>
                 <MenuItem value="inactive">Inactive</MenuItem>
               </CustomSelect>
+            </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <CustomFormLabel htmlFor="title">
+                Title
+              </CustomFormLabel>
+              <CustomTextField
+                id="title"
+                variant="outlined"
+                fullWidth
+                placeholder="Enter title"
+                name="title"
+                value={form.title}
+                onChange={handleChange}
+                aria-label="Enter title"
+              />
             </Grid>
 
             <Grid item xs={12}>
@@ -822,6 +862,7 @@ const EditProfessionalSubCategoryForm = ({
                 </Box>
               )}
             </Grid>
+            <FaqFields faqs={faqs} setFaqs={setFaqs} />
           </Grid>
         </ParentCard>
 
@@ -939,15 +980,13 @@ const EditProfessionalSubCategoryForm = ({
               <CustomTextField
                 id="metaDescription"
                 name="metaDescription"
-                inputProps={{ maxLength: 250 }}
                 value={form.metaDescription}
                 onChange={handleChange}
-                placeholder="Meta description for search results (max 250 chars)"
+                placeholder="Meta description for search results"
                 multiline
                 rows={4}
                 fullWidth
               />
-              <FormHelperText>{form.metaDescription?.length || 0}/250 characters</FormHelperText>
             </Grid>
           </Grid>
 
@@ -1047,7 +1086,7 @@ const ViewSubCategoryDialog = ({ open, onClose, subcategoryId, token }) => {
                 Slug
               </Typography>
               <Typography variant="body1" fontWeight={500} sx={{ fontFamily: 'monospace' }}>
-                {subcategory.slug || 'â€”'}
+                {subcategory.slug || '—'}
               </Typography>
             </Grid>
 
@@ -1187,6 +1226,7 @@ const ProfessionalSubCategory = () => {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedSubCategoryId, setSelectedSubCategoryId] = useState(null);
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
+  const [selectionModel, setSelectionModel] = useState([]);
   const [paginationModel, setPaginationModel] = useState({
     page: 0,
     pageSize: 10,
@@ -1257,6 +1297,7 @@ const ProfessionalSubCategory = () => {
   const handleTabChange = (event, newValue) => {
     setSelectedTabIndex(newValue);
     setSearch('');
+    setSelectionModel([]);
     setPaginationModel({ page: 0, pageSize: 10 });
   };
 
@@ -1319,6 +1360,87 @@ const ProfessionalSubCategory = () => {
       } finally {
         setLoading(false);
       }
+    }
+  };
+
+  const handleToggleTrending = async (row) => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    const newStatus = row.isTrending === 'active' ? 'inactive' : 'active';
+    try {
+      await axios.put(
+        `${API_BASE_URL}/toggleTrendingStatus/${row._id}`,
+        { isTrending: newStatus },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast.success(`Trending status set to ${newStatus}`);
+      getData();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update trending status');
+      console.error('Toggle trending error:', error);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    if (selectionModel.length === 0) {
+      toast.warning('Please select at least one subcategory.');
+      return;
+    }
+
+    if (!window.confirm(`Do you really want to delete ${selectionModel.length} subcategory(ies)?`)) return;
+
+    setLoading(true);
+    try {
+      const res = await axios.post(
+        URLS.BulkDeleteProfessionalSubcategories,
+        { ids: selectionModel },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast.success(res.data.message || 'Selected subcategories deleted successfully');
+      setSelectionModel([]);
+      getData();
+    } catch (error) {
+      const message = error.response?.data?.message || 'Bulk delete failed';
+      toast.error(message);
+      console.error('Bulk delete error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    const currentGroup = groupedData[selectedTabIndex];
+
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProfessionalSubcategories, {
+        params: {
+          searchQuery: search,
+          serviceId: currentGroup?.serviceId || '',
+        },
+        responseType: 'blob',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      downloadExcelBlob(res.data, `professional-subcategories-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      const message = error.response?.data?.message || 'Export failed';
+      toast.error(message);
+      console.error('Export error:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -1423,10 +1545,12 @@ const ProfessionalSubCategory = () => {
         minWidth: 250,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={2}>
-            <Avatar
-              src={getImageUrl(params.row.image)}
+            <ImageHoverPreview
+              imagePath={params.row.image}
               alt={params.row.name}
-              sx={{ width: 40, height: 40 }}
+              row={params.row}
+              fallback={params.row.name?.charAt(0)?.toUpperCase()}
+              avatarSx={{ width: 40, height: 40 }}
             />
             <Typography variant="body2">{params.row.name}</Typography>
           </Box>
@@ -1438,7 +1562,7 @@ const ProfessionalSubCategory = () => {
         width: 180,
         renderCell: (params) => (
           <Typography variant="body2" noWrap title={params.row.slug || ''}>
-            {params.row.slug || 'â€”'}
+            {params.row.slug || '—'}
           </Typography>
         ),
       },
@@ -1480,11 +1604,23 @@ const ProfessionalSubCategory = () => {
       {
         field: 'action',
         headerName: 'Action',
-        width: 180,
+        width: 220,
         sortable: false,
         filterable: false,
         renderCell: (params) => (
-          <Box display="flex" gap={1}>
+          <Box display="flex" gap={1} alignItems="center">
+            <IconButton
+              size="small"
+              onClick={() => handleToggleTrending(params.row)}
+              disabled={loading}
+              aria-label={`${params.row.isTrending === 'active' ? 'Remove trending from' : 'Set trending for'} ${params.row.name}`}
+            >
+              {params.row.isTrending === 'active' ? (
+                <IconStarFilled size={18} color="#FFD700" />
+              ) : (
+                <IconStar size={18} />
+              )}
+            </IconButton>
             <Button
               size="small"
               color="info"
@@ -1602,6 +1738,27 @@ const ProfessionalSubCategory = () => {
               sx={{ minWidth: { xs: 150, sm: 200 }, bgcolor: 'background.paper' }}
               aria-label="Search professional sub categories"
             />
+            <Button
+              variant="contained"
+              onClick={handleExport}
+              disabled={loading}
+              startIcon={<IconDownload size={18} />}
+              sx={excelButtonSx}
+            >
+              Export
+            </Button>
+            {(rolesAndPermission.professional_sub_categories_delete === true ||
+              rolesAndPermission.accessAll === true) && (
+                <Button
+                  variant="outlined"
+                  color="error"
+                  onClick={handleBulkDelete}
+                  disabled={loading || selectionModel.length === 0}
+                  startIcon={<IconTrash size={18} />}
+                >
+                  Delete ({selectionModel.length})
+                </Button>
+              )}
             {(rolesAndPermission.professional_sub_categories_add === true ||
               rolesAndPermission.accessAll === true) && (
                 <Button
@@ -1632,8 +1789,8 @@ const ProfessionalSubCategory = () => {
               {groupedData.map((serviceGroup, index) => (
                 <StyledTab
                   key={serviceGroup.serviceId || index}
-                  label={`${serviceGroup.serviceName} (${serviceGroup.subcategories?.length || 0})`}
-                  aria-label={`${serviceGroup.serviceName} sub categories`}
+                  label={`${serviceGroup.serviceName || 'Uncategorized'} (${serviceGroup.subcategories?.length || 0})`}
+                  aria-label={`${serviceGroup.serviceName || 'Uncategorized'} sub categories`}
                 />
               ))}
             </StyledTabs>
@@ -1661,6 +1818,9 @@ const ProfessionalSubCategory = () => {
                 paginationModel={paginationModel}
                 onPaginationModelChange={setPaginationModel}
                 pageSizeOptions={[5, 10, 20, 50]}
+                checkboxSelection
+                rowSelectionModel={selectionModel}
+                onRowSelectionModelChange={setSelectionModel}
                 disableRowSelectionOnClick
                 getRowId={(row) => row.id}
                 autoHeight

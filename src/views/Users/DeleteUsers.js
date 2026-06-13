@@ -36,6 +36,7 @@ import {
   IconTrash,
   IconRefresh,
   IconRestore,
+  IconDownload,
 } from '@tabler/icons-react';
 
 
@@ -60,6 +61,7 @@ const DeletUsers = () => {
   const [data, setData] = useState([]);
   const [search, setSearch] = useState('');
   const [selectedRowIds, setSelectedRowIds] = useState([]);
+  const [exporting, setExporting] = useState(false);
   const [isLoading, setIsLoading] = useState({
     fetch: false,
     submit: false,
@@ -67,6 +69,7 @@ const DeletUsers = () => {
     restore: false,
     bulkDelete: false,
     bulkRestore: false,
+    permanentDelete: false,
   });
 
   const authData = JSON.parse(localStorage.getItem('user'));
@@ -76,6 +79,7 @@ const DeletUsers = () => {
   const [openRestoreModal, setOpenRestoreModal] = useState(false);
   const [openBulkDeleteModal, setOpenBulkDeleteModal] = useState(false);
   const [openBulkRestoreModal, setOpenBulkRestoreModal] = useState(false);
+  const [openPermanentDeleteModal, setOpenPermanentDeleteModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
 
   const [paginationModel, setPaginationModel] = useState({
@@ -113,6 +117,42 @@ const DeletUsers = () => {
     }
     setSelectedUser(user);
     setOpenRestoreModal(true);
+  };
+
+  // Handle permanent delete
+  const handlePermanentDeleteClick = (user) => {
+    if (!user || !user._id) {
+      toast.error('Invalid user data');
+      return;
+    }
+    setSelectedUser(user);
+    setOpenPermanentDeleteModal(true);
+  };
+
+  const handlePermanentDeleteSubmit = async () => {
+    if (!selectedUser || !selectedUser._id) {
+      toast.error('No valid user selected');
+      setOpenPermanentDeleteModal(false);
+      return;
+    }
+    setIsLoading((prev) => ({ ...prev, permanentDelete: true }));
+    try {
+      const response = await axios.delete(`${URLS.DeleteUser}/${selectedUser._id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.data && response.data.success) {
+        toast.success(`User ${selectedUser.name} permanently deleted`);
+        setOpenPermanentDeleteModal(false);
+        setSelectedUser(null);
+        getData();
+      } else {
+        toast.error(response.data?.message || 'Failed to permanently delete user');
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to permanently delete user');
+    } finally {
+      setIsLoading((prev) => ({ ...prev, permanentDelete: false }));
+    }
   };
 
   // Handle bulk delete
@@ -345,6 +385,36 @@ const DeletUsers = () => {
     setSelectedRowIds(newSelection);
   };
 
+  const handleExportExcel = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const res = await axios.get(URLS.ExportUsers, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { type: 'deleted', searchQuery: search },
+        responseType: 'blob',
+      });
+
+      const blob = new Blob([res.data], { type: 'application/vnd.ms-excel' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `deleted-users-${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export deleted users');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   // DataGrid columns
   const columns = useMemo(
     () => [
@@ -441,8 +511,8 @@ const DeletUsers = () => {
   {
   field: 'actions',
   headerName: 'Actions',
-  width: 280, // Increased width to accommodate all buttons
-  minWidth: 200, // Minimum width to prevent button overlap
+  width: 360,
+  minWidth: 320,
   sortable: false,
   filterable: false,
   headerAlign: 'center',
@@ -486,10 +556,10 @@ const DeletUsers = () => {
             variant="contained"
             onClick={() => handleRestoreClick(params.row)}
             startIcon={<IconRestore size={14} />}
-            sx={{ 
-              minWidth: '85px', 
+            sx={{
+              minWidth: '85px',
               height: '28px',
-              padding: '4px 8px', 
+              padding: '4px 8px',
               fontSize: '0.7rem',
               textTransform: 'none',
               whiteSpace: 'nowrap'
@@ -498,24 +568,24 @@ const DeletUsers = () => {
           >
             Restore
           </Button>
-          {/* <Button
+          <Button
             size="small"
             color="error"
             variant="contained"
-            onClick={() => handleDeleteClick(params.row)}
-            sx={{ 
-              minWidth: '75px', 
+            onClick={() => handlePermanentDeleteClick(params.row)}
+            sx={{
+              minWidth: '110px',
               height: '28px',
-              padding: '4px 8px', 
+              padding: '4px 8px',
               fontSize: '0.7rem',
               textTransform: 'none',
               whiteSpace: 'nowrap'
             }}
             startIcon={<IconTrash size={14} />}
-            aria-label={`Delete ${params.row.name}`}
+            aria-label={`Permanently delete ${params.row.name}`}
           >
-            Delete
-          </Button> */}
+            Delete Permanent
+          </Button>
         </>
       )}
     </Box>
@@ -551,6 +621,16 @@ const DeletUsers = () => {
           gap={2}
         >
           <Box display="flex" gap={2} alignItems="center" flexWrap="wrap">
+            <Button
+              variant="outlined"
+              color="primary"
+              startIcon={<IconDownload size={18} />}
+              onClick={handleExportExcel}
+              disabled={exporting || isLoading.fetch}
+              sx={{ whiteSpace: 'nowrap' }}
+            >
+              {exporting ? 'Exporting...' : 'Export Excel'}
+            </Button>
             <TextField
               size="small"
               placeholder="Search users..."
@@ -777,6 +857,48 @@ const DeletUsers = () => {
             }
           >
             {isLoading.bulkDelete ? 'Deleting...' : `Delete ${selectedRowIds.length} User(s)`}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Permanent Delete Confirmation Dialog */}
+      <Dialog
+        open={openPermanentDeleteModal}
+        onClose={() => { setOpenPermanentDeleteModal(false); setSelectedUser(null); }}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          <Box display="flex" alignItems="center" gap={1}>
+            <IconTrash color={theme.palette.error.main} />
+            Delete Permanently
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mt: 2 }}>
+            Are you sure you want to <strong>permanently delete</strong>{' '}
+            <strong>{selectedUser?.name || 'this user'}</strong>?
+          </Typography>
+          <Typography variant="body2" color="error" sx={{ mt: 1 }}>
+            ⚠️ This action is irreversible. The user record will be completely removed from the database and cannot be recovered.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 3 }}>
+          <Button
+            onClick={() => { setOpenPermanentDeleteModal(false); setSelectedUser(null); }}
+            variant="outlined"
+            disabled={isLoading.permanentDelete}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handlePermanentDeleteSubmit}
+            variant="contained"
+            color="error"
+            disabled={isLoading.permanentDelete}
+            startIcon={isLoading.permanentDelete ? <CircularProgress size={16} /> : <IconTrash size={16} />}
+          >
+            {isLoading.permanentDelete ? 'Deleting...' : 'Delete Permanently'}
           </Button>
         </DialogActions>
       </Dialog>

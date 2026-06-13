@@ -1,8 +1,8 @@
-﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import CustomTextField from '../../components/forms/theme-elements/CustomTextField';
 import CustomFormLabel from '../../components/forms/theme-elements/CustomFormLabel';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
-import { IconPlus, IconEdit, IconTrash, IconEye } from '@tabler/icons-react';
+import { IconPlus, IconEdit, IconTrash, IconEye, IconDownload } from '@tabler/icons-react';
 import PageContainer from 'src/components/container/PageContainer';
 import ParentCard from '../../components/shared/ParentCard';
 import { ToastContainer, toast } from 'react-toastify';
@@ -34,6 +34,10 @@ import { useTheme } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 import { URLS } from '../../Url';
 import axios from 'axios';
+import { downloadExcelBlob } from 'src/utils/downloadExcel';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
+import ImageHoverPreview from 'src/components/shared/ImageHoverPreview';
+import FaqFields from 'src/components/shared/FaqFields';
 
 // API Base URL for Professional Categories
 const API_BASE_URL = 'https://api.doorstephub.com/v1/dhubApi/admin/professional-services-category';
@@ -101,6 +105,7 @@ const AddProfessionalCategoryForm = ({ onClose, onSubmit, serviceTypes, loading 
     name: '',
     slug: '',
     serviceId: '',
+    title: '',
     description: '',
     status: 'active',
     metaTitle: '',
@@ -113,6 +118,7 @@ const AddProfessionalCategoryForm = ({ onClose, onSubmit, serviceTypes, loading 
   const [iconPreview, setIconPreview] = useState(null);
   const [tags, setTags] = useState([]);
   const [inputValue, setInputValue] = useState('');
+  const [faqs, setFaqs] = useState([]);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -191,11 +197,13 @@ const AddProfessionalCategoryForm = ({ onClose, onSubmit, serviceTypes, loading 
       (form.slug && form.slug.trim()) || generateSlug(form.name.trim())
     );
     formData.append('serviceId', form.serviceId);
+    formData.append('title', form.title.trim());
     formData.append('description', form.description.trim());
     formData.append('status', form.status);
     formData.append('metaTitle', form.metaTitle.trim());
     formData.append('metaDescription', form.metaDescription.trim());
     formData.append('metakeywords', tags.length > 0 ? tags.join(', ') : '');
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
     formData.append('image', imageFile);
     formData.append('categoryIcon', iconFile);
 
@@ -289,6 +297,21 @@ const AddProfessionalCategoryForm = ({ onClose, onSubmit, serviceTypes, loading 
                 <MenuItem value="inactive">Inactive</MenuItem>
               </CustomSelect>
             </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <CustomFormLabel htmlFor="title">
+                Title
+              </CustomFormLabel>
+              <CustomTextField
+                id="title"
+                variant="outlined"
+                fullWidth
+                placeholder="Enter title"
+                name="title"
+                value={form.title}
+                onChange={handleChange}
+                aria-label="Enter title"
+              />
+            </Grid>
 
             <Grid item xs={12}>
               <CustomFormLabel htmlFor="description">
@@ -361,6 +384,7 @@ const AddProfessionalCategoryForm = ({ onClose, onSubmit, serviceTypes, loading 
                 </Box>
               )}
             </Grid>
+            <FaqFields faqs={faqs} setFaqs={setFaqs} />
           </Grid>
         </ParentCard>
 
@@ -478,15 +502,13 @@ const AddProfessionalCategoryForm = ({ onClose, onSubmit, serviceTypes, loading 
               <CustomTextField
                 id="metaDescription"
                 name="metaDescription"
-                inputProps={{ maxLength: 250 }}
                 value={form.metaDescription}
                 onChange={handleChange}
-                placeholder="Meta description for search results (max 250 chars)"
+                placeholder="Meta description for search results"
                 multiline
                 rows={4}
                 fullWidth
               />
-              <FormHelperText>{form.metaDescription?.length || 0}/250 characters</FormHelperText>
             </Grid>
           </Grid>
 
@@ -545,6 +567,7 @@ const EditProfessionalCategoryForm = ({
     name: initialData?.name || '',
     slug: initialData?.slug || generateSlug(initialData?.name || ''),
     serviceId: initialData?.serviceId || '',
+    title: initialData?.title || '',
     description: initialData?.description || '',
     status: initialData?.status || 'active',
     metaTitle: initialData?.metaTitle || '',
@@ -558,11 +581,13 @@ const EditProfessionalCategoryForm = ({
       name: initialData.name || '',
       slug: initialData.slug || generateSlug(initialData.name || ''),
       serviceId: initialData.serviceId || '',
+      title: initialData.title || '',
       description: initialData.description || '',
       status: initialData.status || 'active',
       metaTitle: initialData.metaTitle || '',
       metaDescription: initialData.metaDescription || '',
     });
+    setFaqs(Array.isArray(initialData.faqs) ? initialData.faqs : []);
   }, [initialData?._id]);
 
   const [imageFile, setImageFile] = useState(null);
@@ -584,6 +609,7 @@ const EditProfessionalCategoryForm = ({
     }
     return [];
   });
+  const [faqs, setFaqs] = useState(Array.isArray(initialData?.faqs) ? initialData.faqs : []);
   const [inputValue, setInputValue] = useState('');
 
   // State for service dropdown - prefetch with current service from API response
@@ -706,11 +732,13 @@ const EditProfessionalCategoryForm = ({
       (form.slug && form.slug.trim()) || generateSlug(form.name.trim())
     );
     formData.append('serviceId', form.serviceId);
+    formData.append('title', form.title.trim());
     formData.append('description', form.description.trim());
     formData.append('status', form.status);
     formData.append('metaTitle', form.metaTitle.trim());
     formData.append('metaDescription', form.metaDescription.trim());
     formData.append('metakeywords', tags.length > 0 ? tags.join(', ') : '');
+    formData.append('faqs', JSON.stringify(faqs.filter((faq) => faq.question || faq.answer)));
 
     if (imageFile) {
       formData.append('image', imageFile);
@@ -817,6 +845,21 @@ const EditProfessionalCategoryForm = ({
                 <MenuItem value="inactive">Inactive</MenuItem>
               </CustomSelect>
             </Grid>
+            <Grid item xs={12} sm={6} md={4}>
+              <CustomFormLabel htmlFor="title">
+                Title
+              </CustomFormLabel>
+              <CustomTextField
+                id="title"
+                variant="outlined"
+                fullWidth
+                placeholder="Enter title"
+                name="title"
+                value={form.title}
+                onChange={handleChange}
+                aria-label="Enter title"
+              />
+            </Grid>
 
             <Grid item xs={12}>
               <CustomFormLabel htmlFor="description">
@@ -893,6 +936,7 @@ const EditProfessionalCategoryForm = ({
                 </Box>
               )}
             </Grid>
+            <FaqFields faqs={faqs} setFaqs={setFaqs} />
           </Grid>
         </ParentCard>
 
@@ -1010,15 +1054,13 @@ const EditProfessionalCategoryForm = ({
               <CustomTextField
                 id="metaDescription"
                 name="metaDescription"
-                inputProps={{ maxLength: 250 }}
                 value={form.metaDescription}
                 onChange={handleChange}
-                placeholder="Meta description for search results (max 250 chars)"
+                placeholder="Meta description for search results"
                 multiline
                 rows={4}
                 fullWidth
               />
-              <FormHelperText>{form.metaDescription?.length || 0}/250 characters</FormHelperText>
             </Grid>
           </Grid>
 
@@ -1115,7 +1157,7 @@ const ViewCategoryDialog = ({ open, onClose, categoryId, token }) => {
                 Slug
               </Typography>
               <Typography variant="body1" fontWeight={500} sx={{ fontFamily: 'monospace' }}>
-                {category.slug || 'â€”'}
+                {category.slug || '—'}
               </Typography>
             </Grid>
 
@@ -1245,6 +1287,7 @@ const ProfessionalCategories = () => {
   const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [selectedTabIndex, setSelectedTabIndex] = useState(0);
+  const [selectionModel, setSelectionModel] = useState([]);
   const [paginationModel, setPaginationModel] = useState({
     page: 0,
     pageSize: 10,
@@ -1312,6 +1355,7 @@ const ProfessionalCategories = () => {
   const handleTabChange = (event, newValue) => {
     setSelectedTabIndex(newValue);
     setSearch('');
+    setSelectionModel([]);
     setPaginationModel({ page: 0, pageSize: 10 });
   };
 
@@ -1374,6 +1418,66 @@ const ProfessionalCategories = () => {
       } finally {
         setLoading(false);
       }
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    if (selectionModel.length === 0) {
+      toast.warning('Please select at least one category.');
+      return;
+    }
+
+    if (!window.confirm(`Do you really want to delete ${selectionModel.length} category(ies)?`)) return;
+
+    setLoading(true);
+    try {
+      const res = await axios.post(
+        URLS.BulkDeleteProfessionalCategories,
+        { ids: selectionModel },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      toast.success(res.data.message || 'Selected categories deleted successfully');
+      setSelectionModel([]);
+      getData();
+    } catch (error) {
+      const message = error.response?.data?.message || 'Bulk delete failed';
+      toast.error(message);
+      console.error('Bulk delete error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExport = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    const currentGroup = groupedData[selectedTabIndex];
+
+    setLoading(true);
+    try {
+      const res = await axios.get(URLS.ExportProfessionalCategories, {
+        params: {
+          searchQuery: search,
+          serviceId: currentGroup?.serviceId || '',
+        },
+        responseType: 'blob',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      downloadExcelBlob(res.data, `professional-categories-${new Date().toISOString().slice(0, 10)}.xls`);
+    } catch (error) {
+      const message = error.response?.data?.message || 'Export failed';
+      toast.error(message);
+      console.error('Export error:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -1476,10 +1580,12 @@ const ProfessionalCategories = () => {
         minWidth: 250,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={2}>
-            <Avatar
-              src={getImageUrl(params.row.image)}
+            <ImageHoverPreview
+              imagePath={params.row.image}
               alt={params.row.name}
-              sx={{ width: 40, height: 40 }}
+              row={params.row}
+              fallback={params.row.name?.charAt(0)?.toUpperCase()}
+              avatarSx={{ width: 40, height: 40 }}
             />
             <Typography variant="body2">{params.row.name}</Typography>
           </Box>
@@ -1491,7 +1597,7 @@ const ProfessionalCategories = () => {
         width: 180,
         renderCell: (params) => (
           <Typography variant="body2" noWrap title={params.row.slug || ''}>
-            {params.row.slug || 'â€”'}
+            {params.row.slug || '—'}
           </Typography>
         ),
       },
@@ -1638,6 +1744,24 @@ const ProfessionalCategories = () => {
             />
             <Button
               variant="contained"
+              onClick={handleExport}
+              disabled={loading}
+              startIcon={<IconDownload size={18} />}
+              sx={excelButtonSx}
+            >
+              Export
+            </Button>
+            <Button
+              variant="outlined"
+              color="error"
+              onClick={handleBulkDelete}
+              disabled={loading || selectionModel.length === 0}
+              startIcon={<IconTrash size={18} />}
+            >
+              Delete ({selectionModel.length})
+            </Button>
+            <Button
+              variant="contained"
               color="primary"
               onClick={handleAddPopUp}
               disabled={loading}
@@ -1692,6 +1816,9 @@ const ProfessionalCategories = () => {
                 paginationModel={paginationModel}
                 onPaginationModelChange={setPaginationModel}
                 pageSizeOptions={[5, 10, 20, 50]}
+                checkboxSelection
+                rowSelectionModel={selectionModel}
+                onRowSelectionModelChange={setSelectionModel}
                 disableRowSelectionOnClick
                 getRowId={(row) => row.id}
                 autoHeight

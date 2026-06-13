@@ -1,19 +1,163 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { TextField, Avatar, Paper, Box, Typography, Divider, CardContent, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import {
+  TextField,
+  Paper,
+  Box,
+  Typography,
+  Divider,
+  CardContent,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  IconButton,
+  Menu,
+  MenuItem,
+  ListItemIcon,
+  ListItemText,
+  Button,
+  CircularProgress,
+  Toolbar,
+  Stack,
+} from '@mui/material';
 import Breadcrumb from 'src/layouts/full/shared/breadcrumb/Breadcrumb';
 import PageContainer from 'src/components/container/PageContainer';
-import { IconPlus, IconEdit, IconTrash, IconEye, IconTablePlus, IconStar } from '@tabler/icons-react';
+import {
+  IconPlus,
+  IconEdit,
+  IconTrash,
+  IconEye,
+  IconTablePlus,
+  IconStar,
+  IconDotsVertical,
+  IconDownload,
+} from '@tabler/icons-react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { useTheme } from '@mui/material/styles';
 import { DataGrid } from '@mui/x-data-grid';
 import { useNavigate } from 'react-router';
-import { Button } from '@mui/material';
 import { URLS } from '../../Url';
 import axios from 'axios';
+import { excelButtonSx } from 'src/utils/excelButtonStyle';
+import SharedImageHoverPreview from 'src/components/shared/ImageHoverPreview';
 
 // Breadcrumb configuration
 const BCrumb = [{ to: '/', title: 'Home' }, { title: 'On Demand Service' }];
+
+// Action Menu Component
+const RowActions = ({
+  row,
+  rolesAndPermission,
+  handleEditPopUp,
+  handleRatePopUp,
+  handleServiceReviews,
+  handleViewPopUp,
+  handleDelete,
+  loading,
+}) => {
+  const [anchorEl, setAnchorEl] = React.useState(null);
+  const open = Boolean(anchorEl);
+
+  const handleClick = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleClose = () => {
+    setAnchorEl(null);
+  };
+
+  return (
+    <>
+      <IconButton
+        aria-label="more"
+        id="long-button"
+        aria-controls={open ? 'long-menu' : undefined}
+        aria-expanded={open ? 'true' : undefined}
+        aria-haspopup="true"
+        onClick={handleClick}
+      >
+        <IconDotsVertical size={18} />
+      </IconButton>
+      <Menu
+        id="long-menu"
+        MenuListProps={{
+          'aria-labelledby': 'long-button',
+        }}
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleClose}
+      >
+        {(rolesAndPermission.on_demand_service_edit || rolesAndPermission.accessAll) && (
+          <MenuItem
+            onClick={() => {
+              handleClose();
+              handleEditPopUp(row);
+            }}
+            sx={{ color: '#1976d2' }}
+          >
+            <ListItemIcon>
+              <IconEdit size={18} style={{ color: '#1976d2' }} />
+            </ListItemIcon>
+            <ListItemText>Edit</ListItemText>
+          </MenuItem>
+        )}
+        {(rolesAndPermission.on_demand_service_edit || rolesAndPermission.accessAll) && (
+          <MenuItem
+            onClick={() => {
+              handleClose();
+              handleRatePopUp(row);
+            }}
+            sx={{ color: '#2e7d32' }}
+          >
+            <ListItemIcon>
+              <IconTablePlus size={18} style={{ color: '#2e7d32' }} />
+            </ListItemIcon>
+            <ListItemText>Rate</ListItemText>
+          </MenuItem>
+        )}
+        <MenuItem
+          onClick={() => {
+            handleClose();
+            handleServiceReviews(row);
+          }}
+          sx={{ color: '#ffa000' }}
+        >
+          <ListItemIcon>
+            <IconStar size={18} style={{ color: '#ffa000' }} />
+          </ListItemIcon>
+          <ListItemText>Reviews</ListItemText>
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            handleClose();
+            handleViewPopUp(row);
+          }}
+          sx={{ color: '#7b1fa2' }}
+        >
+          <ListItemIcon>
+            <IconEye size={18} style={{ color: '#7b1fa2' }} />
+          </ListItemIcon>
+          <ListItemText>View</ListItemText>
+        </MenuItem>
+        {(rolesAndPermission.on_demand_service_delete || rolesAndPermission.accessAll) && (
+          <MenuItem
+            onClick={() => {
+              handleClose();
+              handleDelete(row);
+            }}
+            sx={{ color: '#d32f2f' }}
+          >
+            <ListItemIcon>
+              <IconTrash size={18} style={{ color: '#d32f2f' }} />
+            </ListItemIcon>
+            <ListItemText>Delete</ListItemText>
+          </MenuItem>
+        )}
+      </Menu>
+    </>
+  );
+};
 
 // Main On Demand Service
 const OnDemandService = () => {
@@ -26,34 +170,57 @@ const OnDemandService = () => {
 
   const [data, setData] = useState([]);
 
-  const [search, setSearch] = useState('');
+  // Persist search filter in sessionStorage so it survives navigation to Edit/View and back
+  const [search, setSearch] = useState(() => sessionStorage.getItem('onDemandServices_search') || '');
   const [filteredData, setFilteredData] = useState([]);
+  const [selectedRowIds, setSelectedRowIds] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [bulkDeleteLoading, setBulkDeleteLoading] = useState(false);
+  const [openBulkDeleteModal, setOpenBulkDeleteModal] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [reviewModalTitle, setReviewModalTitle] = useState('');
   const [serviceReviews, setServiceReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewSummary, setReviewSummary] = useState({ totalReviews: 0, averageRating: 0 });
 
+  // Persist DataGrid column filter model in sessionStorage
+  const [filterModel, setFilterModel] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('onDemandServices_filterModel');
+      return saved ? JSON.parse(saved) : { items: [] };
+    } catch {
+      return { items: [] };
+    }
+  });
+
+  const handleFilterModelChange = (model) => {
+    setFilterModel(model);
+    sessionStorage.setItem('onDemandServices_filterModel', JSON.stringify(model));
+  };
+
   const token = JSON.parse(localStorage.getItem('user'))?.token || '';
+
+  const canDeleteServices =
+    rolesAndPermission.on_demand_service_delete === true || rolesAndPermission.accessAll === true;
 
   const handleAddPopUp = () => {
     navigate('/ondemandservice/addondemandservice');
   };
 
   const handleEditPopUp = (data) => {
-    navigate('/ondemandservice/editondemandservice');
     localStorage.setItem('DemandServicesId', data._id);
+    navigate('/ondemandservice/editondemandservice');
   };
 
   const handleRatePopUp = (data) => {
-    navigate('/ondemandservice/ondemandservicerates');
     localStorage.setItem('DemandServicesId', data._id);
+    navigate('/ondemandservice/ondemandservicerates');
   };
 
   const handleViewPopUp = (data) => {
-    navigate('/ondemandservice/viewondemandservice');
     localStorage.setItem('DemandServicesId', data._id);
+    navigate('/ondemandservice/viewondemandservice');
   };
 
   const handleServiceReviews = async (row) => {
@@ -103,6 +270,98 @@ const OnDemandService = () => {
     }
   };
 
+  const handleBulkDeleteClick = () => {
+    if (selectedRowIds.length === 0) {
+      toast.warning('Please select at least one service');
+      return;
+    }
+
+    setOpenBulkDeleteModal(true);
+  };
+
+  const handleBulkDeleteModalClose = () => {
+    setOpenBulkDeleteModal(false);
+  };
+
+  const handleRowSelectionChange = (newSelection) => {
+    setSelectedRowIds(newSelection);
+  };
+
+  const handleExportExcel = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const res = await axios.get(URLS.ExportOnDemandSevice, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { searchQuery: search },
+        responseType: 'blob',
+      });
+
+      const blob = new Blob([res.data], { type: 'application/vnd.ms-excel' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `on-demand-services-${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to export services');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleBulkDeleteSubmit = async () => {
+    if (!token) {
+      toast.error('Authentication token missing. Please log in.');
+      return;
+    }
+
+    if (selectedRowIds.length === 0) {
+      toast.error('No services selected for deletion');
+      setOpenBulkDeleteModal(false);
+      return;
+    }
+
+    setBulkDeleteLoading(true);
+
+    try {
+      const deletePromises = selectedRowIds.map((serviceId) =>
+        axios.delete(`${URLS.DeletOnDemandSevice}/${serviceId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      );
+
+      const responses = await Promise.allSettled(deletePromises);
+      const successCount = responses.filter(
+        (res) => res.status === 'fulfilled' && res.value?.status === 200,
+      ).length;
+      const failureCount = selectedRowIds.length - successCount;
+
+      if (successCount > 0) {
+        toast.success(`${successCount} service(s) deleted successfully`);
+      }
+      if (failureCount > 0) {
+        toast.error(`${failureCount} service(s) failed to delete`);
+      }
+
+      setOpenBulkDeleteModal(false);
+      setSelectedRowIds([]);
+      getData();
+    } catch (error) {
+      const message = error.response?.data?.message || 'Failed to delete selected services';
+      toast.error(message);
+    } finally {
+      setBulkDeleteLoading(false);
+    }
+  };
+
   const getData = async () => {
     if (!token) {
       toast.error('Authentication token missing. Please log in.');
@@ -140,7 +399,9 @@ const OnDemandService = () => {
   }, [data, search]);
 
   const handleSearch = (e) => {
-    setSearch(e.target.value);
+    const value = e.target.value;
+    setSearch(value);
+    sessionStorage.setItem('onDemandServices_search', value);
   };
 
   const columns = useMemo(
@@ -158,13 +419,14 @@ const OnDemandService = () => {
       {
         field: 'sectionInfo',
         headerName: 'Name',
-        flex: 0.5,
+        flex: 2,
         renderCell: (params) => (
           <Box display="flex" alignItems="center" gap={1}>
-            <Avatar
-              src={URLS.FileBase + params.row.mainImage}
+            <SharedImageHoverPreview
+              imagePath={params.row.mainImage}
               alt={params.row.name}
-              sx={{ width: 40, height: 40 }}
+              row={params.row}
+              fallback={params.row.name?.charAt(0)?.toUpperCase()}
             />
             <Typography variant="body2">{params.row.name}</Typography>
           </Box>
@@ -173,130 +435,43 @@ const OnDemandService = () => {
       {
         field: 'categoryName',
         headerName: 'Category',
-        flex: 1,
+        flex: 2,
       },
+      // {
+      //   field: 'subcategoryName',
+      //   headerName: 'Sub Category',
+      //   flex: 1,
+      // },
+      // {
+      //   field: 'childcategoryName',
+      //   headerName: 'Child Category',
+      //   flex: 1,
+      // },
       {
-        field: 'subcategoryName',
-        headerName: 'Sub Category',
-        flex: 1,
+        field: 'action',
+        headerName: 'Action',
+        flex: 0.5,
+        sortable: false,
+        filterable: false,
+        renderCell: (params) => (
+          <RowActions
+            row={params.row}
+            rolesAndPermission={rolesAndPermission}
+            handleEditPopUp={handleEditPopUp}
+            handleRatePopUp={handleRatePopUp}
+            handleServiceReviews={handleServiceReviews}
+            handleViewPopUp={handleViewPopUp}
+            handleDelete={handleDelete}
+            loading={loading}
+          />
+        ),
       },
-      {
-        field: 'childcategoryName',
-        headerName: 'Child Category',
-        flex: 1,
-      },
-   {
-  field: 'action',
-  headerName: 'Action',
-  flex: 2,
-  sortable: false,
-  filterable: false,
-  renderCell: (params) => (
-    <Box display="flex" gap={1} alignItems="center">
-      
-      {(rolesAndPermission.on_demand_service_edit || rolesAndPermission.accessAll) && (
-        <Button
-          variant="text"
-          size="small"
-          color="primary"
-          startIcon={<IconEdit size={16} />}
-          onClick={() => handleEditPopUp(params.row)}
-          disabled={loading}
-          sx={{
-            textTransform: 'none',
-            fontFamily: 'Poppins',
-            fontSize: '13px',
-            '&:hover': { textDecoration: 'underline' },
-          }}
-        >
-          Edit
-        </Button>
-      )}
-
-      {(rolesAndPermission.on_demand_service_edit || rolesAndPermission.accessAll) && (
-        <Button
-          variant="text"
-          size="small"
-          color="warning"
-          startIcon={<IconTablePlus size={16} />}
-          onClick={() => handleRatePopUp(params.row)}
-          disabled={loading}
-          sx={{
-            textTransform: 'none',
-            fontFamily: 'Poppins',
-            fontSize: '13px',
-            '&:hover': { textDecoration: 'underline' },
-          }}
-        >
-          Rate
-        </Button>
-      )}
-
-      <Button
-        variant="text"
-        size="small"
-        color="warning"
-        startIcon={<IconStar size={16} />}
-        onClick={() => handleServiceReviews(params.row)}
-        disabled={loading}
-        sx={{
-          textTransform: 'none',
-          fontFamily: 'Poppins',
-          fontSize: '13px',
-          '&:hover': { textDecoration: 'underline' },
-        }}
-      >
-        Reviews
-      </Button>
-
-      <Button
-        variant="text"
-        size="small"
-        color="secondary"
-        startIcon={<IconEye size={16} />}
-        onClick={() => handleViewPopUp(params.row)}
-        disabled={loading}
-        sx={{
-          textTransform: 'none',
-          fontFamily: 'Poppins',
-          fontSize: '13px',
-          '&:hover': { textDecoration: 'underline' },
-        }}
-      >
-        View
-      </Button>
-
-      {(rolesAndPermission.on_demand_service_delete || rolesAndPermission.accessAll) && (
-        <Button
-          variant="text"
-          size="small"
-          color="error"
-          startIcon={<IconTrash size={16} />}
-          onClick={() => handleDelete(params.row)}
-          disabled={loading}
-          sx={{
-            textTransform: 'none',
-            fontFamily: 'Poppins',
-            fontSize: '13px',
-            '&:hover': { textDecoration: 'underline' },
-          }}
-        >
-          Delete
-        </Button>
-      )}
-
-    </Box>
-  ),
-}
 ,
     ],
     [loading],
   );
 
-  const rows = useMemo(
-    () => filteredData?.map((item, index) => ({ id: index, ...item })) || [],
-    [filteredData],
-  );
+  const rows = useMemo(() => filteredData || [], [filteredData]);
 
   return (
     <PageContainer
@@ -333,6 +508,15 @@ const OnDemandService = () => {
               sx={{ minWidth: { xs: 150, sm: 200 }, bgcolor: 'background.paper' }}
               aria-label="Search On Demand Service"
             />{' '}
+            <Button
+              variant="contained"
+              startIcon={<IconDownload size={18} />}
+              onClick={handleExportExcel}
+              disabled={exporting || loading}
+              sx={{ ...excelButtonSx, whiteSpace: 'nowrap' }}
+            >
+              {exporting ? 'Exporting...' : 'Export Excel'}
+            </Button>
             {rolesAndPermission.on_demand_service_add === true ||
             rolesAndPermission.accessAll === true ? (
               <>
@@ -352,6 +536,42 @@ const OnDemandService = () => {
             )}
           </Box>
         </Box>
+
+        {selectedRowIds.length > 0 && (
+          <Box sx={{ px: 2, pb: 2 }}>
+            <Toolbar
+              sx={{
+                bgcolor: theme.palette.primary.light,
+                borderRadius: '8px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 2,
+                px: 2,
+                flexWrap: 'wrap',
+              }}
+            >
+              <Typography variant="subtitle1" fontWeight="bold">
+                {selectedRowIds.length} service(s) selected
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                {canDeleteServices && (
+                  <Button
+                    size="small"
+                    variant="contained"
+                    color="error"
+                    startIcon={<IconTrash size={18} />}
+                    onClick={handleBulkDeleteClick}
+                    disabled={bulkDeleteLoading}
+                  >
+                    Delete Selected
+                  </Button>
+                )}
+              </Stack>
+            </Toolbar>
+          </Box>
+        )}
+
         <Divider />
         <CardContent>
           <Box sx={{ height: 'auto', width: '100%' }}>
@@ -362,11 +582,59 @@ const OnDemandService = () => {
               pageSize={5}
               rowHeight={38}
               rowsPerPageOptions={[5, 10, 20]}
+              checkboxSelection={canDeleteServices}
+              rowSelectionModel={selectedRowIds}
+              onRowSelectionModelChange={handleRowSelectionChange}
               disableRowSelectionOnClick
+              getRowId={(row) => row._id}
+              filterModel={filterModel}
+              onFilterModelChange={handleFilterModelChange}
             />
           </Box>
         </CardContent>
       </Paper>
+
+      <Dialog
+        open={openBulkDeleteModal}
+        onClose={handleBulkDeleteModalClose}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>
+          <Box display="flex" alignItems="center" gap={1}>
+            <IconTrash color={theme.palette.error.main} />
+            Delete Selected Services
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mt: 2 }}>
+            Are you sure you want to delete <strong>{selectedRowIds.length} service(s)</strong>?
+          </Typography>
+          <Typography variant="body2" color="error" sx={{ mt: 1 }}>
+            This action will delete all selected on demand services.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 3 }}>
+          <Button
+            onClick={handleBulkDeleteModalClose}
+            variant="outlined"
+            disabled={bulkDeleteLoading}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleBulkDeleteSubmit}
+            variant="contained"
+            color="error"
+            disabled={bulkDeleteLoading}
+            startIcon={
+              bulkDeleteLoading ? <CircularProgress size={16} /> : <IconTrash size={16} />
+            }
+          >
+            {bulkDeleteLoading ? 'Deleting...' : `Delete ${selectedRowIds.length} Service(s)`}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={reviewModalOpen} onClose={() => setReviewModalOpen(false)} fullWidth maxWidth="md">
         <DialogTitle>{`Verified Partner Reviews - ${reviewModalTitle}`}</DialogTitle>
@@ -402,4 +670,3 @@ const OnDemandService = () => {
 };
 
 export default OnDemandService;
-
